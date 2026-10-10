@@ -1,0 +1,23 @@
+[package]
+name = "stargaze-render"
+description = "WebGPU sky renderer for stargaze"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+stargaze-assets.workspace = true
+log.workspace = true
+pollster.workspace = true
+raw-window-handle.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+naga = { version = "=30.0.1", features = ["wgsl-in"] }

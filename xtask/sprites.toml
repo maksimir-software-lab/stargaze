@@ -1,0 +1,1370 @@
+# Curated sprite manifest: real astronomical images aligned to the sky.
+#
+# Sources: ESA/Hubble (esahubble.org), ESA/Webb (esawebb.org), ESO (eso.org), NOIRLab (noirlab.edu).
+# License: each site's usage policy (linked from every image page as "Usage of ... Images") releases
+# images under Creative Commons Attribution 4.0 International unless explicitly stated otherwise;
+# none of the image pages below carries such an exception. The credit line is mandatory and must be
+# shown exactly as given.
+#
+# Field notes:
+# - ra_deg / dec_deg / fov_*_arcmin / orientation_raw are taken verbatim from the image page's
+#   Astronomy Visualization Metadata ("Position (RA)", "Position (Dec)", "Field of View", "Orientation").
+# - IMPORTANT: "Position (RA/Dec)" is the AVM Spatial.ReferenceValue, i.e. the sky position of the AVM
+#   reference pixel, which is NOT always the image center. For exact placement use center_ra_deg /
+#   center_dec_deg (image center, computed from the AVM WCS embedded in the downloaded JPEG's XMP via a
+#   TAN projection), or the raw reference pixel fields.
+# - avm_reference_pixel_x / _y are the AVM Spatial.ReferencePixel in FITS convention (1-based, origin at
+#   the BOTTOM-left of the image) in units of avm_reference_dimension_*; scale by
+#   image_width_px / avm_reference_dimension_width to map onto the downloaded JPEG.
+# - north_angle_deg: positive = north is rotated counter-clockwise (left) from image up; negative = right.
+# - Every download_url was checked with curl -sI (HTTP 200, content-type image/jpeg) and its pixel size
+#   read from the JPEG header; each variant has the same aspect ratio as the original, i.e. it is the
+#   full, uncropped frame.
+
+# Note: Includes M43 (De Mairan's Nebula) in the same frame.
+[[sprite]]
+object = "M42"
+catalog_designation = "NGC 1976"
+kind = "emission"
+image_id = "eso1723a"
+page_url = "https://www.eso.org/public/images/eso1723a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1723a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3106
+original_width_px = 16877
+original_height_px = 13107
+license = "CC BY 4.0"
+credit = "ESO/G. Beccari"
+position_ra_raw = "5 35 8.26"
+position_dec_raw = "-5° 28' 43.32\""
+ra_deg = 83.78442
+dec_deg = -5.47870
+center_ra_deg = 83.78437
+center_dec_deg = -5.47867
+fov_width_arcmin = 59.95
+fov_height_arcmin = 46.56
+orientation_raw = "North is 0.2° left of vertical"
+north_angle_deg = 0.2
+avm_reference_pixel_x = 8438.5
+avm_reference_pixel_y = 6553.5
+avm_reference_dimension_width = 16877
+avm_reference_dimension_height = 13107
+
+# Note: Mosaic strip along the major axis (217.6' x 54.9'); jagged black mosaic edges at top/bottom. Whole bright disk is in frame but the faintest outer disk along the minor axis may touch the edges.
+[[sprite]]
+object = "M31"
+catalog_designation = "NGC 224"
+kind = "galaxy"
+image_id = "noao-m31lgs_ubvIha"
+page_url = "https://noirlab.edu/public/images/noao-m31lgs_ubvIha/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noao-m31lgs_ubvIha.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 1009
+original_width_px = 48327
+original_height_px = 12185
+license = "CC BY 4.0"
+credit = "Local Group Survey Team and T.A. Rector (University of Alaska Anchorage)"
+position_ra_raw = "0 42 49.08"
+position_dec_raw = "41° 12' 36.78\""
+ra_deg = 10.70450
+dec_deg = 41.21022
+center_ra_deg = 10.70456
+center_dec_deg = 41.21023
+fov_width_arcmin = 217.62
+fov_height_arcmin = 54.87
+orientation_raw = "North is 125.8° right of vertical"
+north_angle_deg = -125.8
+avm_reference_pixel_x = 24163.5
+avm_reference_pixel_y = 6092.5
+avm_reference_dimension_width = 48327
+avm_reference_dimension_height = 12185
+
+[[sprite]]
+object = "Large Magellanic Cloud"
+catalog_designation = "ESO056-115"
+kind = "galaxy"
+image_id = "noirlab2030a"
+page_url = "https://noirlab.edu/public/images/noirlab2030a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noirlab2030a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3881
+original_width_px = 6737
+original_height_px = 6536
+license = "CC BY 4.0"
+credit = "CTIO/NOIRLab/NSF/AURA/SMASH/D. Nidever (Montana State University) Acknowledgment: Image processing: Travis Rector (University of Alaska Anchorage), Mahdi Zamani & Davide de Martin"
+position_ra_raw = "5 15 10.99"
+position_dec_raw = "-71° 33' 59.42\""
+ra_deg = 78.79579
+dec_deg = -71.56651
+center_ra_deg = 78.79432
+center_dec_deg = -71.56564
+fov_width_arcmin = 561.0
+fov_height_arcmin = 544.26
+orientation_raw = "North is 16.9° right of vertical"
+north_angle_deg = -16.9
+avm_reference_pixel_x = 3368.5
+avm_reference_pixel_y = 3268.0
+avm_reference_dimension_width = 6737
+avm_reference_dimension_height = 6536
+
+[[sprite]]
+object = "Small Magellanic Cloud"
+catalog_designation = "NGC 292"
+kind = "galaxy"
+image_id = "noirlab2030b"
+page_url = "https://noirlab.edu/public/images/noirlab2030b/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noirlab2030b.jpg"
+download_variant = "large"
+image_width_px = 3827
+image_height_px = 3190
+original_width_px = 3827
+original_height_px = 3190
+license = "CC BY 4.0"
+credit = "CTIO/NOIRLab/NSF/AURA/SMASH/D. Nidever (Montana State University) Acknowledgment: Image processing: Travis Rector (University of Alaska Anchorage), Mahdi Zamani & Davide de Martin"
+position_ra_raw = "0 54 38.83"
+position_dec_raw = "-72° 52' 7.66\""
+ra_deg = 13.66179
+dec_deg = -72.86879
+center_ra_deg = 13.65859
+center_dec_deg = -72.86854
+fov_width_arcmin = 318.69
+fov_height_arcmin = 265.64
+orientation_raw = "North is 30.1° left of vertical"
+north_angle_deg = 30.1
+avm_reference_pixel_x = 1913.5
+avm_reference_pixel_y = 1595.0
+avm_reference_dimension_width = 3827
+avm_reference_dimension_height = 3190
+
+# Note: Covers the bright core of NGC 3372 (Keyhole, Eta Carinae, southern lobes); the faintest outer filaments of the ~2 deg complex extend past the frame.
+[[sprite]]
+object = "Carina Nebula"
+catalog_designation = "NGC 3372"
+kind = "emission"
+image_id = "noao0136a"
+page_url = "https://noirlab.edu/public/images/noao0136a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao0136a.jpg"
+download_variant = "large"
+image_width_px = 2069
+image_height_px = 3426
+original_width_px = 2069
+original_height_px = 3426
+license = "CC BY 4.0"
+credit = "CTIO/NOIRLab/NSF/AURA/N. Smith (University of Minnesota)"
+position_ra_raw = "10 45 19.82"
+position_dec_raw = "-60° 28' 36.02\""
+ra_deg = 161.33258
+dec_deg = -60.47667
+center_ra_deg = 161.01662
+center_dec_deg = -59.61240
+fov_width_arcmin = 79.95
+fov_height_arcmin = 132.38
+orientation_raw = "North is 1.0° left of vertical"
+north_angle_deg = 1.0
+avm_reference_pixel_x = 810.379
+avm_reference_pixel_y = 367.802
+avm_reference_dimension_width = 2069
+avm_reference_dimension_height = 3426
+
+# Note: M45 has no NGC number; catalog_designation uses NGC 1435 (Merope Nebula, the brightest reflection nebula in the frame).
+[[sprite]]
+object = "M45"
+catalog_designation = "NGC 1435"
+kind = "reflection"
+image_id = "noao-m45denton"
+page_url = "https://noirlab.edu/public/images/noao-m45denton/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-m45denton.jpg"
+download_variant = "large"
+image_width_px = 1438
+image_height_px = 968
+original_width_px = 1438
+original_height_px = 968
+license = "CC BY 4.0"
+credit = "KPNO/NOIRLab/NSF/AURA/Tad Denton/Adam Block"
+position_ra_raw = "3 48 36.28"
+position_dec_raw = "23° 55' 56.96\""
+ra_deg = 57.15117
+dec_deg = 23.93249
+center_ra_deg = 56.81634
+center_dec_deg = 24.14392
+fov_width_arcmin = 130.88
+fov_height_arcmin = 88.09
+orientation_raw = "North is 18.0° left of vertical"
+north_angle_deg = 18.0
+avm_reference_pixel_x = 571.048
+avm_reference_pixel_y = 289.453
+avm_reference_dimension_width = 1438
+avm_reference_dimension_height = 968
+
+[[sprite]]
+object = "M8"
+catalog_designation = "NGC 6523"
+kind = "emission"
+image_id = "eso0936a"
+page_url = "https://www.eso.org/public/images/eso0936a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso0936a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 2679
+original_width_px = 23569
+original_height_px = 15784
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "18 3 36.99"
+position_dec_raw = "-24° 23' 12.97\""
+ra_deg = 270.90413
+dec_deg = -24.38694
+center_ra_deg = 270.95160
+center_dec_deg = -24.13808
+fov_width_arcmin = 93.49
+fov_height_arcmin = 62.61
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 4147.054
+avm_reference_pixel_y = 1376.383
+avm_reference_dimension_width = 7856
+avm_reference_dimension_height = 5261
+
+[[sprite]]
+object = "M33"
+catalog_designation = "NGC 598"
+kind = "galaxy"
+image_id = "eso1424a"
+page_url = "https://www.eso.org/public/images/eso1424a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1424a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3355
+original_width_px = 19058
+original_height_px = 15983
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "1 33 52.12"
+position_dec_raw = "30° 40' 26.17\""
+ra_deg = 23.46717
+dec_deg = 30.67394
+center_ra_deg = 23.46712
+center_dec_deg = 30.67391
+fov_width_arcmin = 68.01
+fov_height_arcmin = 57.04
+orientation_raw = "North is 90.0° left of vertical"
+north_angle_deg = 90.0
+avm_reference_pixel_x = 9529.0
+avm_reference_pixel_y = 7991.5
+avm_reference_dimension_width = 19058
+avm_reference_dimension_height = 15983
+
+[[sprite]]
+object = "M51"
+catalog_designation = "NGC 5194"
+kind = "galaxy"
+image_id = "heic0506a"
+page_url = "https://esahubble.org/images/heic0506a/"
+download_url = "https://cdn.esahubble.org/archives/images/publicationjpg/heic0506a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 2776
+original_width_px = 11477
+original_height_px = 7965
+license = "CC BY 4.0"
+credit = "NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)"
+position_ra_raw = "13 29 52.34"
+position_dec_raw = "47° 12' 47.43\""
+ra_deg = 202.46808
+dec_deg = 47.21317
+center_ra_deg = 202.46806
+center_dec_deg = 47.21317
+fov_width_arcmin = 9.56
+fov_height_arcmin = 6.64
+orientation_raw = "North is 91.9° right of vertical"
+north_angle_deg = -91.9
+avm_reference_pixel_x = 5739.5
+avm_reference_pixel_y = 3983.5
+avm_reference_dimension_width = 11477
+avm_reference_dimension_height = 7965
+
+[[sprite]]
+object = "M104"
+catalog_designation = "NGC 4594"
+kind = "galaxy"
+image_id = "opo0328a"
+page_url = "https://esahubble.org/images/opo0328a/"
+download_url = "https://cdn.esahubble.org/archives/images/publicationjpg/opo0328a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 2242
+original_width_px = 11472
+original_height_px = 6429
+license = "CC BY 4.0"
+credit = "NASA/ESA and The Hubble Heritage Team (STScI/AURA)"
+position_ra_raw = "12 39 59.29"
+position_dec_raw = "-11° 37' 21.89\""
+ra_deg = 189.99704
+dec_deg = -11.62275
+center_ra_deg = 189.99704
+center_dec_deg = -11.62275
+fov_width_arcmin = 9.57
+fov_height_arcmin = 5.36
+orientation_raw = "North is 5.0° right of vertical"
+north_angle_deg = -5.0
+avm_reference_pixel_x = 5737.0
+avm_reference_pixel_y = 3215.5
+avm_reference_dimension_width = 11472
+avm_reference_dimension_height = 6429
+
+# Note: Frames the IC 434 emission ridge with the Horsehead (Barnard 33) near center.
+[[sprite]]
+object = "Horsehead Nebula"
+catalog_designation = "IC 434"
+kind = "dark"
+image_id = "noao0126a"
+page_url = "https://noirlab.edu/public/images/noao0126a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noao0126a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 3934
+image_height_px = 4000
+original_width_px = 3996
+original_height_px = 4063
+license = "CC BY 4.0"
+credit = "T.A.Rector (NOIRLab/NSF/AURA) and Hubble Heritage Team (STScI/AURA/NASA)"
+position_ra_raw = "5 40 54.98"
+position_dec_raw = "-2° 43' 6.04\""
+ra_deg = 85.22908
+dec_deg = -2.71834
+center_ra_deg = 85.23974
+center_dec_deg = -2.48190
+fov_width_arcmin = 56.58
+fov_height_arcmin = 57.53
+orientation_raw = "North is 89.7° left of vertical"
+north_angle_deg = 89.7
+avm_reference_pixel_x = 3000.657
+avm_reference_pixel_y = 2071.09
+avm_reference_dimension_width = 3996
+avm_reference_dimension_height = 4063
+
+# Note: Tight framing: the nebula fills the frame edge to edge.
+[[sprite]]
+object = "M1"
+catalog_designation = "NGC 1952"
+kind = "supernova_remnant"
+image_id = "heic0515a"
+page_url = "https://esahubble.org/images/heic0515a/"
+download_url = "https://cdn.esahubble.org/archives/images/large/heic0515a.jpg"
+download_variant = "large"
+image_width_px = 3864
+image_height_px = 3864
+original_width_px = 3864
+original_height_px = 3864
+license = "CC BY 4.0"
+credit = "NASA, ESA and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement: Davide De Martin (ESA/Hubble)"
+position_ra_raw = "5 34 32.53"
+position_dec_raw = "22° 0' 54.87\""
+ra_deg = 83.63554
+dec_deg = 22.01524
+center_ra_deg = 83.63555
+center_dec_deg = 22.01523
+fov_width_arcmin = 6.41
+fov_height_arcmin = 6.41
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 1933.0
+avm_reference_pixel_y = 1933.0
+avm_reference_dimension_width = 3864
+avm_reference_dimension_height = 3864
+
+[[sprite]]
+object = "M57"
+catalog_designation = "NGC 6720"
+kind = "planetary"
+image_id = "heic1310a"
+page_url = "https://esahubble.org/images/heic1310a/"
+download_url = "https://cdn.esahubble.org/archives/images/large/heic1310a.jpg"
+download_variant = "large"
+image_width_px = 3179
+image_height_px = 3179
+original_width_px = 3179
+original_height_px = 3179
+license = "CC BY 4.0"
+credit = "NASA, ESA, and C. Robert O’Dell (Vanderbilt University)."
+position_ra_raw = "18 53 35.21"
+position_dec_raw = "33° 1' 44.13\""
+ra_deg = 283.39671
+dec_deg = 33.02893
+center_ra_deg = 283.39671
+center_dec_deg = 33.02893
+fov_width_arcmin = 2.1
+fov_height_arcmin = 2.1
+orientation_raw = "North is 11.7° left of vertical"
+north_angle_deg = 11.7
+avm_reference_pixel_x = 1589.5
+avm_reference_pixel_y = 1589.5
+avm_reference_dimension_width = 3179
+avm_reference_dimension_height = 3179
+
+[[sprite]]
+object = "M16"
+catalog_designation = "NGC 6611"
+kind = "emission"
+image_id = "eso0926a"
+page_url = "https://www.eso.org/public/images/eso0926a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso0926a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 4000
+original_width_px = 8084
+original_height_px = 8084
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "18 18 48.01"
+position_dec_raw = "-13° 49' 11.83\""
+ra_deg = 274.70004
+dec_deg = -13.81995
+center_ra_deg = 274.70588
+center_dec_deg = -13.76386
+fov_width_arcmin = 32.08
+fov_height_arcmin = 32.08
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 4128.405
+avm_reference_pixel_y = 3194.345
+avm_reference_dimension_width = 8084
+avm_reference_dimension_height = 8084
+
+[[sprite]]
+object = "M20"
+catalog_designation = "NGC 6514"
+kind = "emission"
+image_id = "noirlab2521ah"
+page_url = "https://noirlab.edu/public/images/noirlab2521ah/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noirlab2521ah.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 4000
+original_width_px = 6368
+original_height_px = 6368
+license = "CC BY 4.0"
+credit = "NSF–DOE Vera C. Rubin Observatory/NOIRLab/SLAC/AURA"
+position_ra_raw = "18 2 23.91"
+position_dec_raw = "-23° 1' 30.48\""
+ra_deg = 270.59963
+dec_deg = -23.02513
+center_ra_deg = 270.59959
+center_dec_deg = -23.02510
+fov_width_arcmin = 24.9
+fov_height_arcmin = 24.9
+orientation_raw = "North is 12.4° right of vertical"
+north_angle_deg = -12.4
+avm_reference_pixel_x = 3184.0
+avm_reference_pixel_y = 3184.0
+avm_reference_dimension_width = 6368
+avm_reference_dimension_height = 6368
+
+[[sprite]]
+object = "M27"
+catalog_designation = "NGC 6853"
+kind = "planetary"
+image_id = "noao-m27-kpno-mayall-4-m"
+page_url = "https://noirlab.edu/public/images/noao-m27-kpno-mayall-4-m/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noao-m27-kpno-mayall-4-m.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3360
+original_width_px = 4760
+original_height_px = 3998
+license = "CC BY 4.0"
+credit = "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)"
+position_ra_raw = "19 59 37.49"
+position_dec_raw = "22° 43' 17.90\""
+ra_deg = 299.90621
+dec_deg = 22.72164
+center_ra_deg = 299.90619
+center_dec_deg = 22.72160
+fov_width_arcmin = 20.62
+fov_height_arcmin = 17.32
+orientation_raw = "North is 90.0° left of vertical"
+north_angle_deg = 90.0
+avm_reference_pixel_x = 2380.0
+avm_reference_pixel_y = 1999.0
+avm_reference_dimension_width = 4760
+avm_reference_dimension_height = 3998
+
+# Note: Near-infrared (VISTA) view; colours differ from visible-light images.
+[[sprite]]
+object = "Tarantula Nebula"
+catalog_designation = "NGC 2070"
+kind = "emission"
+image_id = "eso1033a"
+page_url = "https://www.eso.org/public/images/eso1033a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1033a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 2992
+image_height_px = 4000
+original_width_px = 9246
+original_height_px = 12360
+license = "CC BY 4.0"
+credit = "ESO/M.-R. Cioni/VISTA Magellanic Cloud survey. Acknowledgment: Cambridge Astronomical Survey Unit"
+position_ra_raw = "5 38 37.93"
+position_dec_raw = "-69° 5' 41.98\""
+ra_deg = 84.65804
+dec_deg = -69.09499
+center_ra_deg = 84.62446
+center_dec_deg = -69.23833
+fov_width_arcmin = 52.54
+fov_height_arcmin = 70.23
+orientation_raw = "North is 0.4° left of vertical"
+north_angle_deg = 0.4
+avm_reference_pixel_x = 4486.461
+avm_reference_pixel_y = 7693.066
+avm_reference_dimension_width = 9246
+avm_reference_dimension_height = 12360
+
+[[sprite]]
+object = "Rosette Nebula"
+catalog_designation = "NGC 2237"
+kind = "emission"
+image_id = "noirlab2424a"
+page_url = "https://noirlab.edu/public/images/noirlab2424a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noirlab2424a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3403
+original_width_px = 21057
+original_height_px = 17915
+license = "CC BY 4.0"
+credit = "CTIO/NOIRLab/DOE/NSF/AURA Image Processing: T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), D. de Martin & M. Zamani (NSF NOIRLab)"
+position_ra_raw = "6 32 10.96"
+position_dec_raw = "4° 55' 3.62\""
+ra_deg = 98.04567
+dec_deg = 4.91767
+center_ra_deg = 98.04566
+center_dec_deg = 4.91775
+fov_width_arcmin = 94.75
+fov_height_arcmin = 80.62
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 10529.0
+avm_reference_pixel_y = 8957.0
+avm_reference_dimension_width = 21057
+avm_reference_dimension_height = 17915
+
+[[sprite]]
+object = "Helix Nebula"
+catalog_designation = "NGC 7293"
+kind = "planetary"
+image_id = "eso0907a"
+page_url = "https://www.eso.org/public/images/eso0907a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso0907a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3703
+original_width_px = 7059
+original_height_px = 6535
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "22 29 38.57"
+position_dec_raw = "-20° 50' 13.82\""
+ra_deg = 337.41071
+dec_deg = -20.83717
+center_ra_deg = 337.41023
+center_dec_deg = -20.82510
+fov_width_arcmin = 28.02
+fov_height_arcmin = 25.94
+orientation_raw = "North is 0.1° left of vertical"
+north_angle_deg = 0.1
+avm_reference_pixel_x = 3523.975
+avm_reference_pixel_y = 3085.49
+avm_reference_dimension_width = 7059
+avm_reference_dimension_height = 6535
+
+[[sprite]]
+object = "Centaurus A"
+catalog_designation = "NGC 5128"
+kind = "galaxy"
+image_id = "eso1221a"
+page_url = "https://www.eso.org/public/images/eso1221a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1221a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3912
+original_width_px = 8547
+original_height_px = 8358
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "13 25 27.70"
+position_dec_raw = "-43° 1' 9.55\""
+ra_deg = 201.36542
+dec_deg = -43.01932
+center_ra_deg = 201.38696
+center_dec_deg = -43.00077
+fov_width_arcmin = 33.87
+fov_height_arcmin = 33.12
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 4512.621
+avm_reference_pixel_y = 3898.795
+avm_reference_dimension_width = 8547
+avm_reference_dimension_height = 8358
+
+[[sprite]]
+object = "M81"
+catalog_designation = "NGC 3031"
+kind = "galaxy"
+image_id = "heic0401e"
+page_url = "https://esahubble.org/images/heic0401e/"
+download_url = "https://cdn.esahubble.org/archives/images/large/heic0401e.jpg"
+download_variant = "large"
+image_width_px = 2603
+image_height_px = 1896
+original_width_px = 2603
+original_height_px = 1896
+license = "CC BY 4.0"
+credit = "ESA/INT/DSS2"
+position_ra_raw = "9 55 33.61"
+position_dec_raw = "69° 3' 58.50\""
+ra_deg = 148.89004
+dec_deg = 69.06625
+center_ra_deg = 148.88978
+center_dec_deg = 69.06616
+fov_width_arcmin = 28.88
+fov_height_arcmin = 21.03
+orientation_raw = "North is 89.0° left of vertical"
+north_angle_deg = 89.0
+avm_reference_pixel_x = 1301.5
+avm_reference_pixel_y = 948.0
+avm_reference_dimension_width = 2603
+avm_reference_dimension_height = 1896
+
+# Note: Hubble mosaic; galaxy spans the frame diagonally, faint outer halo may touch the edges.
+[[sprite]]
+object = "M82"
+catalog_designation = "NGC 3034"
+kind = "galaxy"
+image_id = "heic0604a"
+page_url = "https://esahubble.org/images/heic0604a/"
+download_url = "https://cdn.esahubble.org/archives/images/publicationjpg/heic0604a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3116
+original_width_px = 9500
+original_height_px = 7400
+license = "CC BY 4.0"
+credit = "NASA, ESA and the Hubble Heritage Team (STScI/AURA). Acknowledgment: J. Gallagher (University of Wisconsin), M. Mountain (STScI) and P. Puxley (NSF)."
+position_ra_raw = "9 55 55.00"
+position_dec_raw = "69° 40' 54.17\""
+ra_deg = 148.97917
+dec_deg = 69.68171
+center_ra_deg = 148.97918
+center_dec_deg = 69.68171
+fov_width_arcmin = 7.91
+fov_height_arcmin = 6.17
+orientation_raw = "North is 50.1° left of vertical"
+north_angle_deg = 50.1
+avm_reference_pixel_x = 4751.0
+avm_reference_pixel_y = 3701.0
+avm_reference_dimension_width = 9500
+avm_reference_dimension_height = 7400
+
+# Note: AVM reference pixel is far from the image center; use center_ra_deg/center_dec_deg or the reference pixel for placement.
+[[sprite]]
+object = "M101"
+catalog_designation = "NGC 5457"
+kind = "galaxy"
+image_id = "noao-m101ubviha"
+page_url = "https://noirlab.edu/public/images/noao-m101ubviha/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/noao-m101ubviha.jpg"
+download_variant = "publicationjpg"
+image_width_px = 3969
+image_height_px = 4000
+original_width_px = 7296
+original_height_px = 7353
+license = "CC BY 4.0"
+credit = "T.A. Rector (University of Alaska Anchorage) and H. Schweiker (WIYN and NOIRLab/NSF/AURA)"
+position_ra_raw = "14 3 52.27"
+position_dec_raw = "54° 9' 54.51\""
+ra_deg = 210.96779
+dec_deg = 54.16514
+center_ra_deg = 210.84204
+center_dec_deg = 54.35158
+fov_width_arcmin = 31.65
+fov_height_arcmin = 31.81
+orientation_raw = "North is 89.9° left of vertical"
+north_angle_deg = 89.9
+avm_reference_pixel_x = 6227.926
+avm_reference_pixel_y = 2650.097
+avm_reference_dimension_width = 7296
+avm_reference_dimension_height = 7353
+
+[[sprite]]
+object = "M17"
+catalog_designation = "NGC 6618"
+kind = "emission"
+image_id = "eso1537a"
+page_url = "https://www.eso.org/public/images/eso1537a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1537a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3738
+original_width_px = 8940
+original_height_px = 8354
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "18 21 3.14"
+position_dec_raw = "-16° 11' 14.93\""
+ra_deg = 275.26308
+dec_deg = -16.18748
+center_ra_deg = 275.26305
+center_dec_deg = -16.18745
+fov_width_arcmin = 35.44
+fov_height_arcmin = 33.12
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 4470.0
+avm_reference_pixel_y = 4177.0
+avm_reference_dimension_width = 8940
+avm_reference_dimension_height = 8354
+
+# Note: Digitized Sky Survey 2 based composite hosted on esahubble.org (CC BY 4.0 per the site policy; credit includes DSS2). The Pelican Nebula (IC 5070) is also in frame.
+[[sprite]]
+object = "North America Nebula"
+catalog_designation = "NGC 7000"
+kind = "emission"
+image_id = "heic0510a"
+page_url = "https://esahubble.org/images/heic0510a/"
+download_url = "https://cdn.esahubble.org/archives/images/large/heic0510a.jpg"
+download_variant = "large"
+image_width_px = 3000
+image_height_px = 3000
+original_width_px = 3000
+original_height_px = 3000
+license = "CC BY 4.0"
+credit = "Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2"
+position_ra_raw = "20 57 12.82"
+position_dec_raw = "44° 35' 39.83\""
+ra_deg = 314.30342
+dec_deg = 44.59440
+center_ra_deg = 314.30247
+center_dec_deg = 44.59504
+fov_width_arcmin = 236.23
+fov_height_arcmin = 236.23
+orientation_raw = "North is 0.9° left of vertical"
+north_angle_deg = 0.9
+avm_reference_pixel_x = 1500.0
+avm_reference_pixel_y = 1500.0
+avm_reference_dimension_width = 3000
+avm_reference_dimension_height = 3000
+
+# Note: Whole Cygnus Loop (NGC 6960/6992/6995 and Pickering's Triangle). DSS2-based ground image hosted on esahubble.org (CC BY 4.0 per the site policy).
+[[sprite]]
+object = "Veil Nebula"
+catalog_designation = "NGC 6960"
+kind = "supernova_remnant"
+image_id = "heic0712g"
+page_url = "https://esahubble.org/images/heic0712g/"
+download_url = "https://cdn.esahubble.org/archives/images/publicationjpg/heic0712g.jpg"
+download_variant = "publicationjpg"
+image_width_px = 3890
+image_height_px = 4000
+original_width_px = 13344
+original_height_px = 13720
+license = "CC BY 4.0"
+credit = "NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration, and the Digitized Sky Survey 2. Acknowledgment: J. Hester (Arizona State University) and Davide De Martin (ESA/Hubble)"
+position_ra_raw = "20 51 28.07"
+position_dec_raw = "30° 29' 20.03\""
+ra_deg = 312.86696
+dec_deg = 30.48890
+center_ra_deg = 312.86682
+center_dec_deg = 30.48904
+fov_width_arcmin = 223.95
+fov_height_arcmin = 230.26
+orientation_raw = "North is 0.8° right of vertical"
+north_angle_deg = -0.8
+avm_reference_pixel_x = 6672.0
+avm_reference_pixel_y = 6860.0
+avm_reference_dimension_width = 13344
+avm_reference_dimension_height = 13720
+
+[[sprite]]
+object = "M83"
+catalog_designation = "NGC 5236"
+kind = "galaxy"
+image_id = "eso0825a"
+page_url = "https://www.eso.org/public/images/eso0825a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso0825a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 4000
+original_width_px = 4432
+original_height_px = 4432
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "13 37 0.91"
+position_dec_raw = "-29° 51' 56.57\""
+ra_deg = 204.25379
+dec_deg = -29.86571
+center_ra_deg = 204.24831
+center_dec_deg = -29.86976
+fov_width_arcmin = 17.59
+fov_height_arcmin = 17.59
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 2144.63
+avm_reference_pixel_y = 2277.645
+avm_reference_dimension_width = 4432
+avm_reference_dimension_height = 4432
+
+[[sprite]]
+object = "M87"
+catalog_designation = "NGC 4486"
+kind = "galaxy"
+image_id = "eso1907b"
+page_url = "https://www.eso.org/public/images/eso1907b/"
+download_url = "https://cdn.eso.org/images/large/eso1907b.jpg"
+download_variant = "large"
+image_width_px = 1646
+image_height_px = 1666
+original_width_px = 1646
+original_height_px = 1666
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "12 30 49.29"
+position_dec_raw = "12° 23' 29.38\""
+ra_deg = 187.70538
+dec_deg = 12.39149
+center_ra_deg = 187.70535
+center_dec_deg = 12.39153
+fov_width_arcmin = 6.92
+fov_height_arcmin = 7.0
+orientation_raw = "North is -0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 823.0
+avm_reference_pixel_y = 833.0
+avm_reference_dimension_width = 1646
+avm_reference_dimension_height = 1666
+
+[[sprite]]
+object = "NGC 253"
+catalog_designation = "NGC 253"
+kind = "galaxy"
+image_id = "eso1152a"
+page_url = "https://www.eso.org/public/images/eso1152a/"
+download_url = "https://cdn.eso.org/images/publicationjpg/eso1152a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3162
+original_width_px = 11596
+original_height_px = 9168
+license = "CC BY 4.0"
+credit = "ESO/INAF-VST Acknowledgement: A. Grado/L. Limatola/INAF-Capodimonte Observatory"
+position_ra_raw = "0 47 33.15"
+position_dec_raw = "-25° 17' 17.81\""
+ra_deg = 11.88813
+dec_deg = -25.28828
+center_ra_deg = 11.88081
+center_dec_deg = -25.30078
+fov_width_arcmin = 40.58
+fov_height_arcmin = 32.09
+orientation_raw = "North is 0.0° right of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 628.004
+avm_reference_pixel_y = 530.159
+avm_reference_dimension_width = 1280
+avm_reference_dimension_height = 1012
+
+# Note: Frames the bright inner nebula (~0.4'); the very faint outer halo (~5') is not included.
+[[sprite]]
+object = "Cat's Eye Nebula"
+catalog_designation = "NGC 6543"
+kind = "planetary"
+image_id = "heic0414a"
+page_url = "https://esahubble.org/images/heic0414a/"
+download_url = "https://cdn.esahubble.org/archives/images/large/heic0414a.jpg"
+download_variant = "large"
+image_width_px = 1417
+image_height_px = 1417
+original_width_px = 1417
+original_height_px = 1417
+license = "CC BY 4.0"
+credit = "ESA, NASA, HEIC and The Hubble Heritage Team (STScI/AURA)"
+position_ra_raw = "17 58 33.26"
+position_dec_raw = "66° 37' 58.15\""
+ra_deg = 269.63858
+dec_deg = 66.63282
+center_ra_deg = 269.63857
+center_dec_deg = 66.63281
+fov_width_arcmin = 1.17
+fov_height_arcmin = 1.17
+orientation_raw = "North is 144.6° left of vertical"
+north_angle_deg = 144.6
+avm_reference_pixel_x = 708.5
+avm_reference_pixel_y = 708.5
+avm_reference_dimension_width = 1417
+avm_reference_dimension_height = 1417
+
+[[sprite]]
+object = "Southern Ring Nebula"
+catalog_designation = "NGC 3132"
+kind = "planetary"
+image_id = "weic2207b"
+page_url = "https://esawebb.org/images/weic2207b/"
+download_url = "https://cdn.esawebb.org/archives/images/publicationjpg/weic2207b.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3725
+original_width_px = 4833
+original_height_px = 4501
+license = "CC BY 4.0"
+credit = "NASA, ESA, CSA, STScI, and the Webb ERO Production Team"
+position_ra_raw = "10 7 1.69"
+position_dec_raw = "-40° 26' 11.16\""
+ra_deg = 151.75704
+dec_deg = -40.43643
+center_ra_deg = 151.75589
+center_dec_deg = -40.43594
+fov_width_arcmin = 2.42
+fov_height_arcmin = 2.25
+orientation_raw = "North is 112.0° right of vertical"
+north_angle_deg = -112.0
+avm_reference_pixel_x = 2401.4
+avm_reference_pixel_y = 2371.899
+avm_reference_dimension_width = 4833
+avm_reference_dimension_height = 4501
+
+# Note: Image is only 1800 px wide; galaxy occupies roughly the central half.
+[[sprite]]
+object = "M63"
+catalog_designation = "NGC 5055"
+kind = "galaxy"
+image_id = "noao-m63"
+page_url = "https://noirlab.edu/public/images/noao-m63/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-m63.jpg"
+download_variant = "large"
+image_width_px = 1800
+image_height_px = 1366
+original_width_px = 1800
+original_height_px = 1366
+license = "CC BY 4.0"
+credit = "N.A.Sharp/NOIRLab/NSF/AURA/"
+position_ra_raw = "13 16 20.40"
+position_dec_raw = "42° 5' 18.79\""
+ra_deg = 199.08500
+dec_deg = 42.08855
+center_ra_deg = 198.93882
+center_dec_deg = 42.03709
+fov_width_arcmin = 20.41
+fov_height_arcmin = 15.49
+orientation_raw = "North is 1.2° left of vertical"
+north_angle_deg = 1.2
+avm_reference_pixel_x = 320.344
+avm_reference_pixel_y = 942.904
+avm_reference_dimension_width = 1800
+avm_reference_dimension_height = 1366
+
+# Note: Image is 1280 px wide (full original).
+[[sprite]]
+object = "M64"
+catalog_designation = "NGC 4826"
+kind = "galaxy"
+image_id = "noao-m64"
+page_url = "https://noirlab.edu/public/images/noao-m64/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-m64.jpg"
+download_variant = "large"
+image_width_px = 1280
+image_height_px = 1280
+original_width_px = 1280
+original_height_px = 1280
+license = "CC BY 4.0"
+credit = "NOIRLab/NSF/AURA"
+position_ra_raw = "12 56 48.88"
+position_dec_raw = "21° 40' 31.56\""
+ra_deg = 194.20367
+dec_deg = 21.67543
+center_ra_deg = 194.18003
+center_dec_deg = 21.68402
+fov_width_arcmin = 14.52
+fov_height_arcmin = 14.52
+orientation_raw = "North is 1.3° left of vertical"
+north_angle_deg = 1.3
+avm_reference_pixel_x = 525.243
+avm_reference_pixel_y = 592.533
+avm_reference_dimension_width = 1280
+avm_reference_dimension_height = 1280
+
+# Note: Image is 2048 px wide; galaxy occupies roughly the central half.
+[[sprite]]
+object = "M106"
+catalog_designation = "NGC 4258"
+kind = "galaxy"
+image_id = "noao-m106"
+page_url = "https://noirlab.edu/public/images/noao-m106/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-m106.jpg"
+download_variant = "large"
+image_width_px = 2048
+image_height_px = 2048
+original_width_px = 2048
+original_height_px = 2048
+license = "CC BY 4.0"
+credit = "N.A.Sharp, REU program/NOIRLab/NSF/AURA/"
+position_ra_raw = "12 19 58.87"
+position_dec_raw = "47° 22' 26.95\""
+ra_deg = 184.99529
+dec_deg = 47.37415
+center_ra_deg = 184.74453
+center_dec_deg = 47.31339
+fov_width_arcmin = 34.53
+fov_height_arcmin = 34.65
+orientation_raw = "North is 2.1° left of vertical"
+north_angle_deg = 2.1
+avm_reference_pixel_x = 411.819
+avm_reference_pixel_y = 1216.324
+avm_reference_dimension_width = 2048
+avm_reference_dimension_height = 2048
+
+[[sprite]]
+object = "M97"
+catalog_designation = "NGC 3587"
+kind = "planetary"
+image_id = "geminiann10008a"
+page_url = "https://noirlab.edu/public/images/geminiann10008a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/geminiann10008a.jpg"
+download_variant = "large"
+image_width_px = 2339
+image_height_px = 1894
+original_width_px = 2339
+original_height_px = 1894
+license = "CC BY 4.0"
+credit = "International Gemini Observatory/NOIRLab/NSF/AURA/Émilie Storer (Collège Charlemagne, QUE)/André-Nicolas Chené (HIA/NRCof Canada)/T. Rector (U.Alaska, Anchorage)."
+position_ra_raw = "11 14 49.44"
+position_dec_raw = "55° 0' 34.07\""
+ra_deg = 168.70600
+dec_deg = 55.00946
+center_ra_deg = 168.70596
+center_dec_deg = 55.00949
+fov_width_arcmin = 5.67
+fov_height_arcmin = 4.59
+orientation_raw = "North is 25.1° right of vertical"
+north_angle_deg = -25.1
+avm_reference_pixel_x = 1169.5
+avm_reference_pixel_y = 947.0
+avm_reference_dimension_width = 2339
+avm_reference_dimension_height = 1894
+
+[[sprite]]
+object = "M74"
+catalog_designation = "NGC 628"
+kind = "galaxy"
+image_id = "noao-m74"
+page_url = "https://noirlab.edu/public/images/noao-m74/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-m74.jpg"
+download_variant = "large"
+image_width_px = 1800
+image_height_px = 1366
+original_width_px = 1800
+original_height_px = 1366
+license = "CC BY 4.0"
+credit = "Todd Boroson/NOIRLab/NSF/AURA/"
+position_ra_raw = "1 36 56.22"
+position_dec_raw = "15° 48' 23.13\""
+ra_deg = 24.23425
+dec_deg = 15.80643
+center_ra_deg = 24.17336
+center_dec_deg = 15.78372
+fov_width_arcmin = 20.63
+fov_height_arcmin = 15.65
+orientation_raw = "North is 1.8° right of vertical"
+north_angle_deg = -1.8
+avm_reference_pixel_x = 597.596
+avm_reference_pixel_y = 811.721
+avm_reference_dimension_width = 1800
+avm_reference_dimension_height = 1366
+
+# Note: The page shows Position (Dec) as "0° 0' 53.97\"" without its minus sign (a display bug at -0°).
+# The AVM embedded in the JPEG gives -0.01499 deg (M77 is at Dec -0° 00' 48"), so dec_deg is negative.
+[[sprite]]
+object = "M77"
+catalog_designation = "NGC 1068"
+kind = "galaxy"
+image_id = "eso1720a"
+page_url = "https://www.eso.org/public/images/eso1720a/"
+download_url = "https://cdn.eso.org/images/large/eso1720a.jpg"
+download_variant = "large"
+image_width_px = 1718
+image_height_px = 1716
+original_width_px = 1718
+original_height_px = 1716
+license = "CC BY 4.0"
+credit = "ESO"
+position_ra_raw = "2 42 41.01"
+position_dec_raw = "0° 0' 53.97\""
+ra_deg = 40.67088
+dec_deg = -0.01499
+center_ra_deg = 40.67085
+center_dec_deg = -0.01496
+fov_width_arcmin = 7.21
+fov_height_arcmin = 7.2
+orientation_raw = "North is 0.0° right of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 859.0
+avm_reference_pixel_y = 858.0
+avm_reference_dimension_width = 1718
+avm_reference_dimension_height = 1716
+
+# Note: Small original (1172 x 1743 px).
+[[sprite]]
+object = "California Nebula"
+catalog_designation = "NGC 1499"
+kind = "emission"
+image_id = "noao-n1499block"
+page_url = "https://noirlab.edu/public/images/noao-n1499block/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-n1499block.jpg"
+download_variant = "large"
+image_width_px = 1172
+image_height_px = 1743
+original_width_px = 1172
+original_height_px = 1743
+license = "CC BY 4.0"
+credit = "KPNO/NOIRLab/NSF/AURA/Adam Block"
+position_ra_raw = "3 58 14.10"
+position_dec_raw = "36° 37' 58.69\""
+ra_deg = 59.55875
+dec_deg = 36.63297
+center_ra_deg = 60.22747
+center_dec_deg = 36.38471
+fov_width_arcmin = 102.12
+fov_height_arcmin = 151.86
+orientation_raw = "North is 56.7° left of vertical"
+north_angle_deg = 56.7
+avm_reference_pixel_x = 648.012
+avm_reference_pixel_y = 1275.081
+avm_reference_dimension_width = 1172
+avm_reference_dimension_height = 1743
+
+[[sprite]]
+object = "Butterfly Nebula"
+catalog_designation = "NGC 6302"
+kind = "planetary"
+image_id = "noirlab2530a"
+page_url = "https://noirlab.edu/public/images/noirlab2530a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noirlab2530a.jpg"
+download_variant = "large"
+image_width_px = 2182
+image_height_px = 1512
+original_width_px = 2182
+original_height_px = 1512
+license = "CC BY 4.0"
+credit = "International Gemini Observatory/NOIRLab/NSF/AURA Image Processing: J. Miller & M. Rodriguez (International Gemini Observatory/NSF NOIRLab), T.A. Rector (University of Alaska Anchorage/NSF NOIRLab), M. Zamani (NSF NOIRLab)"
+position_ra_raw = "17 13 39.85"
+position_dec_raw = "-37° 6' 5.68\""
+ra_deg = 258.41604
+dec_deg = -37.10158
+center_ra_deg = 258.41602
+center_dec_deg = -37.10156
+fov_width_arcmin = 5.82
+fov_height_arcmin = 4.03
+orientation_raw = "North is 0.1° right of vertical"
+north_angle_deg = -0.1
+avm_reference_pixel_x = 1091.0
+avm_reference_pixel_y = 756.0
+avm_reference_dimension_width = 2182
+avm_reference_dimension_height = 1512
+
+# Note: Tight framing: spiral arm tips come close to the frame edges.
+[[sprite]]
+object = "NGC 1300"
+catalog_designation = "NGC 1300"
+kind = "galaxy"
+image_id = "opo0501a"
+page_url = "https://esahubble.org/images/opo0501a/"
+download_url = "https://cdn.esahubble.org/archives/images/publicationjpg/opo0501a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 2282
+original_width_px = 6637
+original_height_px = 3787
+license = "CC BY 4.0"
+credit = "NASA, ESA, and The Hubble Heritage Team (STScI/AURA)"
+position_ra_raw = "3 19 40.62"
+position_dec_raw = "-19° 24' 43.38\""
+ra_deg = 49.91925
+dec_deg = -19.41205
+center_ra_deg = 49.91924
+center_dec_deg = -19.41205
+fov_width_arcmin = 5.54
+fov_height_arcmin = 3.16
+orientation_raw = "North is 29.9° right of vertical"
+north_angle_deg = -29.9
+avm_reference_pixel_x = 3319.5
+avm_reference_pixel_y = 1894.5
+avm_reference_dimension_width = 6637
+avm_reference_dimension_height = 3787
+
+[[sprite]]
+object = "NGC 1365"
+catalog_designation = "NGC 1365"
+kind = "galaxy"
+image_id = "iotw2127a"
+page_url = "https://noirlab.edu/public/images/iotw2127a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/iotw2127a.jpg"
+download_variant = "large"
+image_width_px = 3383
+image_height_px = 3263
+original_width_px = 3383
+original_height_px = 3263
+license = "CC BY 4.0"
+credit = "Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Image processing: Travis Rector (University of Alaska Anchorage/NSF NOIRLab), Jen Miller (Gemini Observatory/NSF NOIRLab), Mahdi Zamani & Davide de Martin (NSF NOIRLab)"
+position_ra_raw = "3 33 37.00"
+position_dec_raw = "-36° 8' 44.35\""
+ra_deg = 53.40417
+dec_deg = -36.14565
+center_ra_deg = 53.40411
+center_dec_deg = -36.14561
+fov_width_arcmin = 14.82
+fov_height_arcmin = 14.3
+orientation_raw = "North is 0.0° left of vertical"
+north_angle_deg = 0.0
+avm_reference_pixel_x = 1691.5
+avm_reference_pixel_y = 1631.5
+avm_reference_dimension_width = 3383
+avm_reference_dimension_height = 3263
+
+[[sprite]]
+object = "NGC 891"
+catalog_designation = "NGC 891"
+kind = "galaxy"
+image_id = "iotw2023a"
+page_url = "https://noirlab.edu/public/images/iotw2023a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/iotw2023a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 3154
+original_width_px = 4179
+original_height_px = 3295
+license = "CC BY 4.0"
+credit = "KPNO/NOIRLab/NSF/AURA Acknowledgments: PI: M.T. Patterson (New Mexico State University) Image processing: Travis Rector (University of Alaska Anchorage), Mahdi Zamani & Davide de Martin"
+position_ra_raw = "2 22 32.05"
+position_dec_raw = "42° 20' 50.26\""
+ra_deg = 35.63354
+dec_deg = 42.34729
+center_ra_deg = 35.63358
+center_dec_deg = 42.34733
+fov_width_arcmin = 18.23
+fov_height_arcmin = 14.38
+orientation_raw = "North is 90.0° right of vertical"
+north_angle_deg = -90.0
+avm_reference_pixel_x = 2089.5
+avm_reference_pixel_y = 1647.5
+avm_reference_dimension_width = 4179
+avm_reference_dimension_height = 3295
+
+# Note: ESA/Webb calls it the Lion Nebula on the image page; it is NGC 2392.
+[[sprite]]
+object = "Eskimo Nebula"
+catalog_designation = "NGC 2392"
+kind = "planetary"
+image_id = "weic2616a"
+page_url = "https://esawebb.org/images/weic2616a/"
+download_url = "https://cdn.esawebb.org/archives/images/large/weic2616a.jpg"
+download_variant = "large"
+image_width_px = 3505
+image_height_px = 3505
+original_width_px = 3505
+original_height_px = 3505
+license = "CC BY 4.0"
+credit = "NASA, ESA, CSA, STScI. Image Processing: A. Pagan (STScI)."
+position_ra_raw = "7 29 10.81"
+position_dec_raw = "20° 54' 43.72\""
+ra_deg = 112.29504
+dec_deg = 20.91214
+center_ra_deg = 112.29506
+center_dec_deg = 20.91214
+fov_width_arcmin = 1.77
+fov_height_arcmin = 1.77
+orientation_raw = "North is 170.0° left of vertical"
+north_angle_deg = 170.0
+avm_reference_pixel_x = 1752.5
+avm_reference_pixel_y = 1752.5
+avm_reference_dimension_width = 3505
+avm_reference_dimension_height = 3505
+
+[[sprite]]
+object = "NGC 7331"
+catalog_designation = "NGC 7331"
+kind = "galaxy"
+image_id = "noao-n7331mortfield"
+page_url = "https://noirlab.edu/public/images/noao-n7331mortfield/"
+download_url = "https://storage.noirlab.edu/media/archives/images/large/noao-n7331mortfield.jpg"
+download_variant = "large"
+image_width_px = 2122
+image_height_px = 1448
+original_width_px = 2122
+original_height_px = 1448
+license = "CC BY 4.0"
+credit = "KPNO/NOIRLab/NSF/AURA/Paul Mortfield and Dietmar Kupke/Flynn Haase"
+position_ra_raw = "22 36 52.17"
+position_dec_raw = "34° 27' 52.78\""
+ra_deg = 339.21738
+dec_deg = 34.46466
+center_ra_deg = 339.28512
+center_dec_deg = 34.41307
+fov_width_arcmin = 11.99
+fov_height_arcmin = 8.19
+orientation_raw = "North is 82.7° right of vertical"
+north_angle_deg = -82.7
+avm_reference_pixel_x = 1680.597
+avm_reference_pixel_y = 206.028
+avm_reference_dimension_width = 2122
+avm_reference_dimension_height = 1448
+
+[[sprite]]
+object = "NGC 6744"
+catalog_designation = "NGC 6744"
+kind = "galaxy"
+image_id = "iotw2434a"
+page_url = "https://noirlab.edu/public/images/iotw2434a/"
+download_url = "https://storage.noirlab.edu/media/archives/images/publicationjpg/iotw2434a.jpg"
+download_variant = "publicationjpg"
+image_width_px = 4000
+image_height_px = 2500
+original_width_px = 8192
+original_height_px = 5120
+license = "CC BY 4.0"
+credit = "Dark Energy Survey/DOE/FNAL/DECam/CTIO/NOIRLab/NSF/AURA Image processing: R. Colombari & M. Zamani (NSF NOIRLab)"
+position_ra_raw = "19 9 46.07"
+position_dec_raw = "-63° 51' 27.50\""
+ra_deg = 287.44196
+dec_deg = -63.85764
+center_ra_deg = 287.44214
+center_dec_deg = -63.85764
+fov_width_arcmin = 35.76
+fov_height_arcmin = 22.39
+orientation_raw = "North is 89.6° right of vertical"
+north_angle_deg = -89.6
+avm_reference_pixel_x = 4096.5
+avm_reference_pixel_y = 2559.5
+avm_reference_dimension_width = 8192
+avm_reference_dimension_height = 5120
+
+# ---------------------------------------------------------------------------------------------
+# Skipped objects
+# ---------------------------------------------------------------------------------------------
+# M43 (NGC 1982): included in the M42 frame (eso1723a); a separate sprite would overlap it.
+# NGC 7009 (Saturn Nebula): only small images with AVM found (ESO eso1731a 735 px, Hubble opo9738g
+#   512 px, Gemini AO image 800 px); all below the ~1000 px minimum.
+# IC 1396 (Elephant's Trunk complex): no image of the whole ~3 deg complex with full AVM on the four sites.
+# NGC 2997: only HAWK-I eso1042f (6.5' field) and ESO ngc_2997 (4' x 5.8') have AVM; both crop the
+#   ~9' x 7' galaxy.
+# NGC 4565: only a grayscale KPNO frame (noao-02286, 2500 px) or a colour frame that crops the ~16'
+#   disk (noao-n4565hugo, 12.4' wide); left out to stay within ~45 entries.
+#
+# Rejected alternatives (for reference):
+# - M31: heic1502b (DSS2, 362' x 234') is complete but much lower resolution; noao-m31 (58' field) and
+#   noao0001a are crops/offset.
+# - M45: gemini0707b contains an artist's-impression inset; noao-m45 (68' x 50') crops the cluster.
+# - M74: noao-02276 has AVM that visibly does not match the image (nucleus offset from the solved position).
+# - M20: eso0930b AVM appears inconsistent with the image content.
+# - Carina: eso1828b (VISTA, 88' x 72') shows only part of the nebula; eso0905b is a low-detail DSS image.
+# - Tarantula: eso0650a and eso1816a place the nebula against the top edge (cropped).
+# - North America: noao-n7000mosblock crops the western part of the nebula.
+# - Butterfly: heic0910h (Hubble) clips the lobes; the Gemini frame shows both lobes.

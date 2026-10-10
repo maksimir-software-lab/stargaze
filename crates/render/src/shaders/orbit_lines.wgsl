@@ -1,0 +1,60 @@
+struct LineInput {
+    @builtin(vertex_index) vertex_index: u32,
+    @location(0) start: vec3<f32>,
+    @location(1) start_alpha: f32,
+    @location(2) end: vec3<f32>,
+    @location(3) end_alpha: f32,
+    @location(4) color: vec3<f32>,
+    @location(5) width_px: f32,
+};
+
+struct LineOutput {
+    @builtin(position) position: vec4<f32>,
+    @location(0) across_px: f32,
+    @location(1) alpha: f32,
+    @location(2) world: vec3<f32>,
+    @location(3) @interpolate(flat) color: vec3<f32>,
+    @location(4) @interpolate(flat) half_width_px: f32,
+};
+
+const LINE_SOFTNESS_PX: f32 = 1.0;
+const OCCLUDED_LINE_ALPHA: f32 = 0.12;
+
+@vertex
+fn vertex_main(input: LineInput) -> LineOutput {
+    var output: LineOutput;
+    let start_clip = orbit.view_projection * vec4<f32>(input.start, 1.0);
+    let end_clip = orbit.view_projection * vec4<f32>(input.end, 1.0);
+
+    if min(start_clip.w, end_clip.w) <= 1e-4 {
+        output.position = CULLED;
+        return output;
+    }
+
+    let along = screen_from_clip(end_clip) - screen_from_clip(start_clip);
+    let length_px = length(along);
+    let direction = select(vec2<f32>(1.0, 0.0), along / length_px, length_px > 1e-3);
+    let normal = vec2<f32>(-direction.y, direction.x);
+    let half_width_px = 0.5 * input.width_px * sky.pixel_scale;
+    let corner = QUAD_CORNERS[input.vertex_index];
+    let is_end = corner.x > 0.0;
+    let across_px = corner.y * (half_width_px + LINE_SOFTNESS_PX * sky.pixel_scale);
+
+    output.position = clip_from_offset(select(start_clip, end_clip, is_end), normal * across_px);
+    output.across_px = across_px;
+    output.alpha = select(input.start_alpha, input.end_alpha, is_end);
+    output.world = select(input.start, input.end, is_end);
+    output.color = input.color;
+    output.half_width_px = half_width_px;
+
+    return output;
+}
+
+@fragment
+fn fragment_main(input: LineOutput) -> @location(0) vec4<f32> {
+    let softness_px = LINE_SOFTNESS_PX * sky.pixel_scale;
+    let coverage = 1.0 - smoothstep(input.half_width_px, input.half_width_px + softness_px, abs(input.across_px));
+    let visibility = select(1.0, OCCLUDED_LINE_ALPHA, is_behind_earth(input.world));
+
+    return vec4<f32>(input.color * input.alpha * coverage * visibility, 0.0);
+}

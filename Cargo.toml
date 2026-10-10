@@ -1,0 +1,82 @@
+[workspace]
+resolver = "3"
+members = ["crates/assets", "crates/astro", "crates/render", "crates/app", "xtask"]
+default-members = ["crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98.1"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+stargaze-assets = { path = "crates/assets" }
+stargaze-astro = { path = "crates/astro" }
+stargaze-render = { path = "crates/render" }
+
+anyhow = "=1.0.104"
+bytemuck = { version = "=1.25.2", features = ["derive", "extern_crate_alloc"] }
+glam = { version = "=0.34.0", features = ["bytemuck"] }
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "rayon"] }
+intel_tex_2 = "=0.5.0"
+jxl-oxide = { version = "=0.12.6", default-features = false, features = ["rayon"] }
+ruzstd = "=0.9.0"
+zstd = { version = "=0.14.0", default-features = false }
+rayon = "=1.12.0"
+toml = "=0.9.8"
+gpui = { git = "https://github.com/zed-industries/zed", rev = "9ab0715969e9854f2efe61a9d782e7698e5fe6d2", default-features = false }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "9ab0715969e9854f2efe61a9d782e7698e5fe6d2", features = ["font-kit", "runtime_shaders"] }
+log = "=0.4.34"
+clap = { version = "=4.6.7", features = ["derive"] }
+csv = "=1.4.0"
+dirs = "=7.0.0"
+env_logger = { version = "=0.11.11", default-features = false, features = ["auto-color", "humantime"] }
+flate2 = "=1.1.10"
+jiff = "=0.2.37"
+pollster = "=1.0.1"
+postcard = { version = "=1.1.3", default-features = false, features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "=1.0.151"
+sgp4 = "=2.4.0"
+vsop87 = "=3.0.0"
+tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
+ureq = "=3.4.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSView", "NSGraphics", "objc2-quartz-core"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CALayer", "CAMetalLayer", "objc2-core-foundation"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+raw-window-handle = "=0.6.2"
+thiserror = "=2.0.21"
+wgpu = { version = "=30.0.1", default-features = false, features = ["metal", "wgsl", "std"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "allow"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+similar_names = "allow"
+too_many_lines = "allow"
+unreadable_literal = "warn"
+float_cmp = "allow"
+struct_field_names = "allow"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

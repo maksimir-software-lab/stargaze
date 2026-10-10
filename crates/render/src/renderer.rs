@@ -8,7 +8,7 @@ use wgpu::util::DeviceExt;
 use crate::{
     picking::{PickRequest, PickResult, Picker},
     textures::{TextureSlot, placeholder, upload},
-    uniforms::{BodyInstance, GlobeUniforms, LineSegment, OrbitPoint, OrbitUniforms, SkyUniforms},
+    uniforms::{BodyInstance, GlobeUniforms, LineSegment, SkyUniforms},
 };
 
 /// Half the memory of `Rgba16Float`, with ample range and precision for additive light.
@@ -19,27 +19,11 @@ const QUAD_VERTEX_COUNT: u32 = 6;
 const FULLSCREEN_VERTEX_COUNT: u32 = 3;
 const INITIAL_BODY_CAPACITY: usize = 256;
 const INITIAL_LINE_CAPACITY: usize = 1_024;
-const INITIAL_ORBIT_POINT_CAPACITY: usize = 16_384;
 const BLOOM_LEVEL_COUNT: usize = 5;
 const STAR_RECORD_STRIDE: u64 = 16;
 const DEEP_SKY_RECORD_STRIDE: u64 = 44;
 const SPRITE_RECORD_STRIDE: u64 = 44;
 const COMMON_SHADER: &str = include_str!("shaders/common.wgsl");
-const ORBIT_EARTH_SHADER: &str = concat!(
-    include_str!("shaders/orbit_common.wgsl"),
-    "\n",
-    include_str!("shaders/orbit_earth.wgsl")
-);
-const ORBIT_POINTS_SHADER: &str = concat!(
-    include_str!("shaders/orbit_common.wgsl"),
-    "\n",
-    include_str!("shaders/orbit_points.wgsl")
-);
-const ORBIT_LINES_SHADER: &str = concat!(
-    include_str!("shaders/orbit_common.wgsl"),
-    "\n",
-    include_str!("shaders/orbit_lines.wgsl")
-);
 const STAR_ATTRIBUTES: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
     0 => Uint32x2,
     1 => Uint32x2,
@@ -85,16 +69,6 @@ const LINE_ATTRIBUTES: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_array![
     4 => Float32x3,
     5 => Float32,
 ];
-const ORBIT_POINT_ATTRIBUTES: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![
-    0 => Float32x3,
-    1 => Float32,
-    2 => Float32x3,
-    3 => Float32,
-];
-const ORBIT_POINT_BUFFERS: [Option<wgpu::VertexBufferLayout<'static>>; 1] = [Some(instanced(
-    size_of::<OrbitPoint>() as u64,
-    &ORBIT_POINT_ATTRIBUTES,
-))];
 const LINE_BUFFERS: [Option<wgpu::VertexBufferLayout<'static>>; 1] = [Some(instanced(
     size_of::<LineSegment>() as u64,
     &LINE_ATTRIBUTES,
@@ -177,15 +151,6 @@ pub struct Frame<'a> {
     pub lines: &'a [LineSegment],
     pub globe: Option<GlobeUniforms>,
     pub pick: Option<PickRequest>,
-    /// When present, the orbit view replaces the sky's foreground.
-    pub orbit: Option<OrbitScene<'a>>,
-}
-
-/// The Earth-centered orbit view: camera, satellites and orbit lines in Earth radii.
-pub struct OrbitScene<'a> {
-    pub uniforms: OrbitUniforms,
-    pub points: &'a [OrbitPoint],
-    pub lines: &'a [LineSegment],
 }
 
 /// What happened when a frame was rendered.
@@ -215,9 +180,6 @@ struct Pipelines {
     bloom_upsample: wgpu::RenderPipeline,
     tonemap: wgpu::RenderPipeline,
     globe: wgpu::RenderPipeline,
-    orbit_earth: wgpu::RenderPipeline,
-    orbit_points: wgpu::RenderPipeline,
-    orbit_lines: wgpu::RenderPipeline,
 }
 
 struct BloomLevel {
@@ -266,12 +228,6 @@ pub struct SkyRenderer {
     body_capacity: usize,
     line_buffer: wgpu::Buffer,
     line_capacity: usize,
-    orbit_buffer: wgpu::Buffer,
-    orbit_bind_group: wgpu::BindGroup,
-    orbit_point_buffer: wgpu::Buffer,
-    orbit_point_capacity: usize,
-    orbit_line_buffer: wgpu::Buffer,
-    orbit_line_capacity: usize,
 }
 
 impl SkyRenderer {
@@ -379,10 +335,6 @@ impl SkyRenderer {
         );
         let globe_bind_group =
             earth_bind_group(&device, &layouts.globe, &globe_buffer, &texture_views);
-        let orbit_buffer =
-            create_uniform_buffer(&device, "orbit uniforms", size_of::<OrbitUniforms>());
-        let orbit_bind_group =
-            earth_bind_group(&device, &layouts.globe, &orbit_buffer, &texture_views);
         let star_buffer = static_buffer(&device, "stars", assets.star_bytes);
         let deep_sky_buffer = static_buffer(&device, "deep sky", assets.deep_sky_bytes);
         let picker = Picker::new(
@@ -410,16 +362,6 @@ impl SkyRenderer {
             body_capacity: INITIAL_BODY_CAPACITY,
             line_buffer: line_buffer(&device, INITIAL_LINE_CAPACITY),
             line_capacity: INITIAL_LINE_CAPACITY,
-            orbit_buffer,
-            orbit_bind_group,
-            orbit_point_buffer: instance_buffer(
-                &device,
-                "orbit points",
-                INITIAL_ORBIT_POINT_CAPACITY * size_of::<OrbitPoint>(),
-            ),
-            orbit_point_capacity: INITIAL_ORBIT_POINT_CAPACITY,
-            orbit_line_buffer: line_buffer(&device, INITIAL_LINE_CAPACITY),
-            orbit_line_capacity: INITIAL_LINE_CAPACITY,
             device,
             queue,
             surface,
@@ -454,12 +396,6 @@ impl SkyRenderer {
             &self.device,
             &self.layouts.globe,
             &self.globe_buffer,
-            &self.texture_views,
-        );
-        self.orbit_bind_group = earth_bind_group(
-            &self.device,
-            &self.layouts.globe,
-            &self.orbit_buffer,
             &self.texture_views,
         );
 
@@ -498,12 +434,6 @@ impl SkyRenderer {
             .write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&frame.uniforms));
         self.upload_bodies(frame.bodies);
         self.upload_lines(frame.lines);
-
-        if let Some(orbit) = &frame.orbit {
-            self.queue
-                .write_buffer(&self.orbit_buffer, 0, bytemuck::bytes_of(&orbit.uniforms));
-            self.upload_orbit(orbit);
-        }
 
         if let Some(globe) = &frame.globe {
             self.queue
@@ -565,39 +495,6 @@ impl SkyRenderer {
         pass.set_bind_group(0, &self.scene_bind_group, &[]);
         pass.set_pipeline(&self.pipelines.sky);
         pass.draw(0..FULLSCREEN_VERTEX_COUNT, 0..1);
-
-        if let Some(orbit) = &frame.orbit {
-            if frame.star_count > 0 {
-                pass.set_pipeline(&self.pipelines.stars);
-                pass.set_vertex_buffer(0, self.star_buffer.slice(..));
-                pass.draw(0..QUAD_VERTEX_COUNT, 0..frame.star_count);
-            }
-
-            pass.set_bind_group(1, &self.orbit_bind_group, &[]);
-            pass.set_pipeline(&self.pipelines.orbit_earth);
-            pass.draw(0..FULLSCREEN_VERTEX_COUNT, 0..1);
-
-            for (pipeline, buffer, instance_count) in [
-                (
-                    &self.pipelines.orbit_lines,
-                    &self.orbit_line_buffer,
-                    orbit.lines.len(),
-                ),
-                (
-                    &self.pipelines.orbit_points,
-                    &self.orbit_point_buffer,
-                    orbit.points.len(),
-                ),
-            ] {
-                if instance_count > 0 {
-                    pass.set_pipeline(pipeline);
-                    pass.set_vertex_buffer(0, buffer.slice(..));
-                    pass.draw(0..QUAD_VERTEX_COUNT, 0..instance_count as u32);
-                }
-            }
-
-            return;
-        }
 
         let instanced_draws = [
             (
@@ -681,38 +578,6 @@ impl SkyRenderer {
             self.scene_size_px = scene_size_px;
             self.targets =
                 RenderTargets::new(&self.device, &self.layouts, self.hdr_format, scene_size_px);
-        }
-    }
-
-    fn upload_orbit(&mut self, orbit: &OrbitScene<'_>) {
-        if orbit.points.len() > self.orbit_point_capacity {
-            self.orbit_point_capacity = orbit.points.len().next_power_of_two();
-            self.orbit_point_buffer = instance_buffer(
-                &self.device,
-                "orbit points",
-                self.orbit_point_capacity * size_of::<OrbitPoint>(),
-            );
-        }
-
-        if orbit.lines.len() > self.orbit_line_capacity {
-            self.orbit_line_capacity = orbit.lines.len().next_power_of_two();
-            self.orbit_line_buffer = line_buffer(&self.device, self.orbit_line_capacity);
-        }
-
-        if !orbit.points.is_empty() {
-            self.queue.write_buffer(
-                &self.orbit_point_buffer,
-                0,
-                bytemuck::cast_slice(orbit.points),
-            );
-        }
-
-        if !orbit.lines.is_empty() {
-            self.queue.write_buffer(
-                &self.orbit_line_buffer,
-                0,
-                bytemuck::cast_slice(orbit.lines),
-            );
         }
     }
 
@@ -891,7 +756,6 @@ impl Pipelines {
         let bloom_layout = layout("bloom", &[&layouts.scene, &layouts.single_texture]);
         let tonemap_layout = layout("tonemap", &[&layouts.scene, &layouts.tonemap]);
         let globe_layout = layout("globe", &[&layouts.scene, &layouts.globe]);
-        let orbit_layout = layout("orbit", &[&layouts.scene, &layouts.globe]);
         let additive = wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::One,
@@ -1017,36 +881,6 @@ impl Pipelines {
                 format: surface_format,
                 blend: None,
                 constants: &[("ENCODE_SRGB", encode_srgb)],
-            }),
-            orbit_earth: build(PipelineDescription {
-                label: "orbit earth",
-                source: ORBIT_EARTH_SHADER,
-                fragment_entry: "fragment_main",
-                layout: &orbit_layout,
-                buffers: &[],
-                format: hdr_format,
-                blend: Some(premultiplied),
-                constants: &[],
-            }),
-            orbit_points: build(PipelineDescription {
-                label: "orbit points",
-                source: ORBIT_POINTS_SHADER,
-                fragment_entry: "fragment_main",
-                layout: &orbit_layout,
-                buffers: &ORBIT_POINT_BUFFERS,
-                format: hdr_format,
-                blend: Some(additive),
-                constants: &[],
-            }),
-            orbit_lines: build(PipelineDescription {
-                label: "orbit lines",
-                source: ORBIT_LINES_SHADER,
-                fragment_entry: "fragment_main",
-                layout: &orbit_layout,
-                buffers: &LINE_BUFFERS,
-                format: hdr_format,
-                blend: Some(additive),
-                constants: &[],
             }),
             globe: build(PipelineDescription {
                 label: "globe",
@@ -1234,15 +1068,6 @@ fn static_buffer(device: &wgpu::Device, label: &str, contents: &[u8]) -> wgpu::B
     })
 }
 
-fn instance_buffer(device: &wgpu::Device, label: &str, size_in_bytes: usize) -> wgpu::Buffer {
-    device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(label),
-        size: size_in_bytes as u64,
-        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    })
-}
-
 fn line_buffer(device: &wgpu::Device, capacity: usize) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("lines"),
@@ -1278,9 +1103,6 @@ mod tests {
             include_str!("shaders/tonemap.wgsl"),
             include_str!("shaders/globe.wgsl"),
             include_str!("shaders/pick.wgsl"),
-            ORBIT_EARTH_SHADER,
-            ORBIT_POINTS_SHADER,
-            ORBIT_LINES_SHADER,
         ];
 
         for shader in shaders {
@@ -1303,7 +1125,5 @@ mod tests {
         assert_eq!(size_of::<BodyInstance>(), 112);
         assert_eq!(size_of::<GlobeUniforms>(), 128);
         assert_eq!(size_of::<LineSegment>(), 48);
-        assert_eq!(size_of::<OrbitPoint>(), 32);
-        assert_eq!(size_of::<OrbitUniforms>(), 224);
     }
 }

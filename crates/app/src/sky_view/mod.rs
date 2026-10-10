@@ -2,12 +2,10 @@
 
 mod actions;
 mod compass;
-mod ground_station;
 mod landscape;
 mod layers_panel;
 mod location_panel;
 mod onboarding;
-mod orbit_view;
 mod overlays;
 mod settings_panel;
 mod street_map;
@@ -34,8 +32,8 @@ use stargaze_astro::{
     solar_system::{Body, BodyId, SolarSystemEphemeris},
 };
 use stargaze_render::{
-    BodyInstance, Frame, GlobeUniforms, LineSegment, OrbitScene, PickRequest, PickResult,
-    SkyRenderer, SkyUniforms, TextureSlot,
+    BodyInstance, Frame, GlobeUniforms, LineSegment, PickRequest, PickResult, SkyRenderer,
+    SkyUniforms, TextureSlot,
 };
 
 pub use self::actions::{Quit, key_bindings, quit};
@@ -50,7 +48,6 @@ use crate::{
     location::format_coordinates,
     native_view::NativeSkyView,
     places::PlaceIndex,
-    satellite_categories::Category,
     satellite_tracks::SatelliteTracks,
     scene::{Ephemeris, Scene, SceneInput, SkyObject},
     search::SearchIndex,
@@ -176,10 +173,6 @@ pub struct SkyView {
     search_index: SearchIndex,
     satellites: Arc<Vec<Satellite>>,
     satellite_tracks: SatelliteTracks,
-    /// Category of every satellite, in catalog order.
-    satellite_categories: Vec<Category>,
-    ground_station: ground_station::GroundStation,
-    orbit_view: orbit_view::OrbitView,
     street_map: street_map::StreetMap,
     landscape: landscape::Landscape,
     onboarding: onboarding::Onboarding,
@@ -286,9 +279,6 @@ impl SkyView {
             catalogs,
             satellites: Arc::default(),
             satellite_tracks: SatelliteTracks::new(Arc::default()),
-            satellite_categories: Vec::new(),
-            ground_station: ground_station::GroundStation::new(),
-            orbit_view: orbit_view::OrbitView::new(),
             street_map: street_map::StreetMap::new(),
             landscape: landscape::Landscape::default(),
             onboarding: onboarding::Onboarding::new(options.settings.has_completed_onboarding),
@@ -410,10 +400,7 @@ impl SkyView {
             let satellites = loading.await;
 
             this.update(cx, |view, cx| {
-                if satellites.is_empty() && !view.satellites.is_empty() {
-                    view.ground_station.catalog_status = ground_station::CatalogStatus::Unavailable;
-                    cx.notify();
-                } else {
+                if !satellites.is_empty() || view.satellites.is_empty() {
                     view.set_satellites(satellites, cx);
                 }
             })
@@ -426,12 +413,6 @@ impl SkyView {
         log::info!("loaded {} satellites", satellites.len());
         self.satellites = Arc::new(satellites);
         self.satellite_tracks = SatelliteTracks::new(self.satellites.clone());
-        self.satellite_categories = self
-            .satellites
-            .iter()
-            .map(|satellite| Category::of(&satellite.name))
-            .collect();
-        self.ground_station.catalog_status = ground_station::CatalogStatus::Ready;
         self.resolve_pending_target(cx);
         cx.notify();
     }
@@ -623,9 +604,7 @@ impl SkyView {
             | self.observer_longitude.step(frame_seconds);
         let is_time_moving = self.time_offset.is_some_and(|offset| !offset.is_done());
         let is_shuttle_moving = self.step_time_controls(frame_seconds);
-        let is_ground_station_moving = self.ground_station.step(frame_seconds)
-            | self.orbit_view.step(frame_seconds)
-            | self.street_map.step(frame_seconds);
+        let is_street_map_moving = self.street_map.step(frame_seconds);
 
         if !is_time_moving {
             self.time_offset = None;
@@ -652,7 +631,7 @@ impl SkyView {
                     > LOCATION_SETTLE_DEGREES.to_radians())
             || is_time_moving
             || is_shuttle_moving
-            || is_ground_station_moving
+            || is_street_map_moving
             || is_zooming
             || is_coasting
             || self.is_camera_settling
@@ -809,11 +788,9 @@ impl SkyView {
                 visibility,
                 sky_quality: &self.sky_quality,
                 night_vision: self.night_vision.value(),
-                ground_station_emphasis: self.ground_station.emphasis(),
                 catalogs: &self.catalogs,
                 satellites: &self.satellites,
                 satellite_tracks: is_satellite_layer_visible.then_some(&self.satellite_tracks),
-                satellite_highlight: self.satellite_highlight(),
                 maybe_selected_norad_id: match self.selection {
                     Some(SkyObject::Satellite(norad_id)) => Some(norad_id),
                     _ => None,
@@ -839,8 +816,6 @@ impl SkyView {
             && self.maybe_search_query.is_none()
             && !self.is_following
             && !self.globe.is_visible()
-            && !self.orbit_view.is_active
-            && !self.ground_station.is_enabled
             && !self.onboarding.is_active()
             && !matches!(self.selection, Some(SkyObject::Satellite(_)))
     }
@@ -858,9 +833,7 @@ impl SkyView {
 
         let (scene, is_animating) = self.build_frame_scene(frame_seconds);
         let needs_next_frame = self.schedule_redraw(&scene, is_animating);
-        let needs_presenting_again = self
-            .sky_frame(&scene, None)
-            .is_some_and(|frame| frame.present());
+        let needs_presenting_again = self.sky_frame(&scene).is_some_and(|frame| frame.present());
 
         self.last_scene = Some(scene);
 
@@ -915,12 +888,6 @@ impl SkyView {
     ) {
         let point = to_point(event.position);
 
-        if self.orbit_view.is_active && !self.globe.is_open() {
-            self.orbit_mouse_down(point);
-            cx.notify();
-            return;
-        }
-
         if self.globe.is_open() {
             let layout = self
                 .globe
@@ -965,14 +932,6 @@ impl SkyView {
             .on_mouse_move(point, event.pressed_button)
         {
             cx.notify();
-            return;
-        }
-
-        if self.orbit_view.is_active && !self.globe.is_open() {
-            if self.orbit_mouse_move(point, event.pressed_button == Some(MouseButton::Left)) {
-                cx.notify();
-            }
-
             return;
         }
 
@@ -1047,12 +1006,6 @@ impl SkyView {
             cx.notify();
         }
 
-        if self.orbit_view.is_active && !self.globe.is_open() {
-            self.orbit_mouse_up(point, cx);
-            cx.notify();
-            return;
-        }
-
         if self.globe.is_open() {
             self.globe.end_drag();
 
@@ -1123,12 +1076,6 @@ impl SkyView {
             }
         };
 
-        if self.orbit_view.is_active && !self.globe.is_open() {
-            self.orbit_scroll(scroll_px);
-            cx.notify();
-            return;
-        }
-
         if self.globe.is_open() {
             self.globe.zoom_by_scroll(
                 scroll_px,
@@ -1153,12 +1100,6 @@ impl SkyView {
         if self.globe.is_open() {
             self.globe
                 .zoom_by_factor(factor, point, self.viewport_size());
-            cx.notify();
-            return;
-        }
-
-        if self.orbit_view.is_active {
-            self.orbit_scroll(f64::from(event.delta) / SCROLL_ZOOM_PER_PIXEL);
             cx.notify();
             return;
         }
@@ -1242,14 +1183,9 @@ impl SkyView {
     }
 
     /// Everything the renderer needs to draw the sky for one frame.
-    fn sky_frame(
-        &self,
-        scene: &Scene,
-        maybe_orbit: Option<orbit_view::OrbitContent>,
-    ) -> Option<SkyFrame> {
+    fn sky_frame(&self, scene: &Scene) -> Option<SkyFrame> {
         let renderer = self.renderer.as_ref().ok()?.clone();
-        let is_orbit = maybe_orbit.is_some();
-        let globe = (self.globe.is_visible() && !is_orbit).then(|| {
+        let globe = self.globe.is_visible().then(|| {
             let layout = self
                 .globe
                 .layout(self.viewport.width_px, self.viewport.height_px);
@@ -1283,42 +1219,22 @@ impl SkyView {
                 (self.viewport.height_px * self.viewport.pixel_scale).round() as u32,
             ],
             render_scale: self.settings.preferences.render_scale as f32,
-            uniforms: maybe_orbit
-                .as_ref()
-                .map_or(scene.uniforms, |orbit| orbit.sky_uniforms),
-            star_count: if is_orbit { 0 } else { scene.star_count },
-            zoned_star_ranges: if is_orbit {
-                Vec::new()
-            } else {
-                scene.zoned_star_ranges.clone()
-            },
-            deep_sky_count: if is_orbit { 0 } else { scene.deep_sky_count },
-            sprite_count: if is_orbit { 0 } else { scene.sprite_count },
-            bodies: if is_orbit {
-                Vec::new()
-            } else {
-                scene.bodies.clone()
-            },
-            lines: if is_orbit {
-                Vec::new()
-            } else {
-                scene.lines.clone()
-            },
+            uniforms: scene.uniforms,
+            star_count: scene.star_count,
+            zoned_star_ranges: scene.zoned_star_ranges.clone(),
+            deep_sky_count: scene.deep_sky_count,
+            sprite_count: scene.sprite_count,
+            bodies: scene.bodies.clone(),
+            lines: scene.lines.clone(),
             globe,
             pick: self
                 .maybe_pending_pick
-                .filter(|_| !is_orbit)
                 .map(|(id, _)| scene.pick_request(id)),
-            maybe_orbit,
         })
     }
 
-    fn sky_canvas(
-        &self,
-        scene: &Scene,
-        maybe_orbit: Option<orbit_view::OrbitContent>,
-    ) -> AnyElement {
-        let Some(frame) = self.sky_frame(scene, maybe_orbit) else {
+    fn sky_canvas(&self, scene: &Scene) -> AnyElement {
+        let Some(frame) = self.sky_frame(scene) else {
             return div().into_any_element();
         };
 
@@ -1352,7 +1268,6 @@ struct SkyFrame {
     lines: Vec<LineSegment>,
     globe: Option<GlobeUniforms>,
     pick: Option<PickRequest>,
-    maybe_orbit: Option<orbit_view::OrbitContent>,
 }
 
 impl SkyFrame {
@@ -1371,11 +1286,6 @@ impl SkyFrame {
             lines: &self.lines,
             globe: self.globe,
             pick: self.pick,
-            orbit: self.maybe_orbit.as_ref().map(|orbit| OrbitScene {
-                uniforms: orbit.uniforms,
-                points: &orbit.points,
-                lines: &orbit.lines,
-            }),
         });
 
         if let Some(result) = outcome.pick {
@@ -1410,7 +1320,6 @@ impl Render for SkyView {
         let (scene, is_animating) = self.build_frame_scene(frame_seconds);
 
         self.update_hover(&scene);
-        self.update_ground_station(&scene);
         self.update_street_map(cx);
         self.update_landscape(cx);
         self.last_ui_frame = UiFrame {
@@ -1445,7 +1354,6 @@ impl Render for SkyView {
             .on_key_down(cx.listener(Self::on_key_down));
         let globe_overlay = self.location_overlay(&scene, theme, cx);
         let is_dragging = self.time_controls.is_dragging()
-            || self.orbit_view.is_dragging()
             || self.globe.is_dragging()
             || self.drag.as_ref().is_some_and(|drag| drag.has_moved);
         let drag_capture = is_dragging.then(|| {
@@ -1458,16 +1366,8 @@ impl Render for SkyView {
                 .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
                 .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
         });
-        let maybe_orbit = self
-            .orbit_view
-            .is_active
-            .then(|| self.orbit_content(&scene));
-        let orbit_label = maybe_orbit
-            .as_ref()
-            .and_then(|orbit| Self::orbit_overlay(orbit, theme));
-        let is_sky_view = maybe_orbit.is_none();
         let is_chrome_visible = !self.is_onboarding_capturing_keys();
-        let sky_overlays = (is_sky_view && is_chrome_visible).then(|| {
+        let sky_overlays = is_chrome_visible.then(|| {
             div()
                 .absolute()
                 .size_full()
@@ -1475,26 +1375,18 @@ impl Render for SkyView {
                 .children(self.labels(&scene, theme))
                 .children(self.selection_reticle(&scene, theme))
                 .children(self.hover_tooltip(&scene, theme))
-                .children(self.info_panel(&scene, theme).filter(|_| {
-                    !(self.ground_station.is_enabled
-                        && matches!(self.selection, Some(SkyObject::Satellite(_))))
-                }))
+                .children(self.info_panel(&scene, theme))
         });
         let element = actions::register_actions(div(), cx).size_full().child(
-            root.child(self.sky_canvas(&scene, maybe_orbit))
+            root.child(self.sky_canvas(&scene))
                 .children(sky_overlays)
-                .children(orbit_label)
                 .children(is_chrome_visible.then(|| self.status_bar(&scene, theme, cx)))
                 .child(Self::header(theme, cx))
                 .children(self.compass(theme).filter(|_| is_chrome_visible))
                 .children(is_chrome_visible.then(|| self.toolbar(theme, cx)))
-                .children(self.view_switch(theme, cx))
                 .children(self.time_panel(theme, cx))
                 .children(self.layers_panel(theme, cx))
                 .children(self.settings_panel(theme, cx))
-                .children(self.ground_station_panel(&scene, theme, cx).filter(|_| {
-                    self.panels.layers.target() < 0.5 && self.panels.settings.target() < 0.5
-                }))
                 .children(globe_overlay)
                 .children(self.map_attribution(theme))
                 .children(self.search_panel(theme))

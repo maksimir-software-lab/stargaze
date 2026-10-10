@@ -38,7 +38,7 @@ fn label_for(degrees: i64) -> Option<(String, bool)> {
 
 impl SkyView {
     pub(super) fn compass(&self, theme: Theme) -> Option<AnyElement> {
-        if self.orbit_view.is_active || self.globe.is_open() {
+        if self.globe.is_open() {
             return None;
         }
 

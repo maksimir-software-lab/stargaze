@@ -4,7 +4,6 @@
 //! galaxy catalogs from their upstream sources.
 
 mod bundle;
-mod coastlines;
 mod deep_sky;
 mod earth;
 mod gaia;
@@ -49,8 +48,6 @@ enum Task {
     SolarSystem,
     /// Write the `GeoNames` places used to name and label locations.
     Places,
-    /// Write the low-detail land outlines used by small UI maps.
-    Coastlines,
     /// Rebuild only the galaxies, nebulae and their photographs.
     DeepSky,
     /// Rebuild only the star catalog: HYG merged with Gaia DR3.
@@ -84,7 +81,6 @@ fn main() -> Result<()> {
             deep_sky::build(&output_directory)?;
             solar_system::build(&output_directory)?;
             places::build(&output_directory)?;
-            coastlines::build(&output_directory)?;
 
             Ok(())
         }
@@ -106,7 +102,6 @@ fn main() -> Result<()> {
         }
         Task::SolarSystem => solar_system::build(&workspace_root().join("assets/catalogs")),
         Task::Places => places::build(&workspace_root().join("assets/catalogs")),
-        Task::Coastlines => coastlines::build(&workspace_root().join("assets/catalogs")),
         Task::DeepSky => deep_sky::build(&workspace_root().join("assets/catalogs")),
         Task::Stars { limiting_magnitude } => stars::build(
             &workspace_root().join("assets/catalogs"),

@@ -9,11 +9,9 @@ mod textures;
 mod uniforms;
 
 pub use picking::{PickCandidate, PickRequest, PickResult};
-pub use renderer::{
-    Frame, OrbitScene, RenderError, RenderOutcome, SkyRenderer, StaticAssets, scene_size,
-};
+pub use renderer::{Frame, RenderError, RenderOutcome, SkyRenderer, StaticAssets, scene_size};
 pub use textures::TextureSlot;
 pub use uniforms::{
-    BodyAppearance, BodyInstance, BodyKind, GlobeUniforms, LineSegment, OrbitPoint, OrbitUniforms,
-    SkyFlags, SkyUniforms, SurfaceTexture,
+    BodyAppearance, BodyInstance, BodyKind, GlobeUniforms, LineSegment, SkyFlags, SkyUniforms,
+    SurfaceTexture,
 };

@@ -317,9 +317,7 @@ impl SkyView {
                     },
                     cx,
                 );
-                if !view.ground_station.is_enabled {
-                    Self::reload_satellites(view.settings.preferences.satellite_groups.clone(), cx);
-                }
+                Self::reload_satellites(view.settings.preferences.satellite_groups.clone(), cx);
             }))
             .into_any_element()
         }));

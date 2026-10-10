@@ -22,7 +22,6 @@ use crate::{
     catalogs::Catalogs,
     layers::{Layer, LayerVisibility},
     light_pollution::{DOME_SECTOR_COUNT, SkyQuality},
-    satellite_categories::SatelliteHighlight,
     satellite_tracks::SatelliteTracks,
     settings::Preferences,
     terrain::HorizonProfile,
@@ -45,8 +44,6 @@ const MILKY_WAY_FADE_END_MAGNITUDE: f64 = 6.2;
 const SATELLITE_SUNLIT_COLOR: [f32; 3] = [0.84, 0.91, 1.0];
 const SATELLITE_ECLIPSED_COLOR: [f32; 3] = [0.2, 0.26, 0.4];
 /// Satellites of the selected ground station group.
-pub const HIGHLIGHT_COLOR: [f32; 3] = [1.0, 0.76, 0.3];
-const HIGHLIGHT_ECLIPSED_COLOR: [f32; 3] = [0.42, 0.3, 0.1];
 const SATELLITE_MIN_VISIBILITY_MAGNITUDES: f64 = 0.6;
 const SATELLITE_ECLIPSED_VISIBILITY_MAGNITUDES: f64 = 0.3;
 const SATELLITE_HEADING_STEP_SECONDS: f64 = 1.0;
@@ -65,8 +62,6 @@ const TRAIL_FADE_EXPONENT: f32 = 1.4;
 const TRAIL_WIDTH_PX: f32 = 1.0;
 const TRAIL_SCREEN_MARGIN_PX: f64 = 200.0;
 const ECLIPSED_TRAIL_DIMMING: f32 = 0.35;
-const GROUND_STATION_STAR_DIMMING: f64 = 0.55;
-const GROUND_STATION_MILKY_WAY_DIMMING: f64 = 0.8;
 const ORBIT_SEGMENTS: usize = 256;
 const ORBIT_BRIGHTNESS: f32 = 0.05;
 const ORBIT_WIDTH_PX: f32 = 1.0;
@@ -121,15 +116,12 @@ pub struct SceneInput<'a> {
     pub visibility: LayerVisibility,
     pub sky_quality: &'a SkyQuality,
     pub night_vision: f64,
-    /// 0 normally, 1 in ground station mode, where the natural sky recedes behind satellites.
-    pub ground_station_emphasis: f64,
     pub catalogs: &'a Catalogs,
     pub satellites: &'a [Satellite],
     /// Satellite states for this frame; `None` while satellites are hidden.
     pub satellite_tracks: Option<&'a SatelliteTracks>,
     /// The selected satellite, whose whole orbit is drawn.
     pub maybe_selected_norad_id: Option<u64>,
-    pub satellite_highlight: SatelliteHighlight<'a>,
     pub preferences: &'a Preferences,
     /// Pointer position in logical pixels, for GPU picking.
     pub pick_point: Option<DVec2>,
@@ -323,9 +315,6 @@ impl Scene {
                 .iter()
                 .zip(satellite_states)
                 .enumerate()
-                .filter(|(satellite_index, _)| {
-                    !input.satellite_highlight.is_hidden(*satellite_index)
-                })
                 .filter_map(|(satellite_index, (satellite, maybe_state))| {
                     let state = maybe_state.as_ref().filter(|state| {
                         horizon_frame.altitude_sine(state) > -MAX_REFRACTION_SINE
@@ -384,15 +373,8 @@ impl Scene {
                 })
                 .unwrap_or_default();
 
-            satellite_instance(
-                &visible.observation,
-                limiting_magnitude,
-                satellite_opacity,
-                input
-                    .satellite_highlight
-                    .is_highlighted(visible.satellite_index),
-            )
-            .with_heading(heading_rad as f32)
+            satellite_instance(&visible.observation, limiting_magnitude, satellite_opacity)
+                .with_heading(heading_rad as f32)
         });
         let bodies = satellite_instances.chain(planet_instances).collect();
         let lines = input
@@ -438,14 +420,7 @@ impl Scene {
                             &samples,
                             &orientation,
                             (brightness, FAINT_PATH_INTENSITY * trail_opacity),
-                            if input
-                                .satellite_highlight
-                                .is_highlighted(visible.satellite_index)
-                            {
-                                HIGHLIGHT_COLOR
-                            } else {
-                                TRAIL_COLOR
-                            },
+                            TRAIL_COLOR,
                         )
                     });
                 let orbit = input
@@ -514,19 +489,13 @@ impl Scene {
                 .with(SkyFlags::TERRAIN, input.maybe_skyline.is_some())
                 .bits(),
             point_energy: POINT_ENERGY * preferences.star_brightness as f32,
-            star_opacity: (visibility.opacity(Layer::Stars)
-                * (1.0 - GROUND_STATION_STAR_DIMMING * input.ground_station_emphasis))
-                as f32,
-            galaxy_opacity: (visibility.opacity(Layer::Galaxies)
-                * (1.0 - input.ground_station_emphasis)) as f32,
-            nebula_opacity: (visibility.opacity(Layer::Nebulae)
-                * (1.0 - input.ground_station_emphasis)) as f32,
+            star_opacity: visibility.opacity(Layer::Stars) as f32,
+            galaxy_opacity: visibility.opacity(Layer::Galaxies) as f32,
+            nebula_opacity: visibility.opacity(Layer::Nebulae) as f32,
             milky_way_intensity: (MILKY_WAY_INTENSITY
                 * preferences.milky_way_brightness
                 * naked_eye_darkness
-                * visibility.opacity(Layer::MilkyWay)
-                * (1.0 - GROUND_STATION_MILKY_WAY_DIMMING * input.ground_station_emphasis))
-                as f32,
+                * visibility.opacity(Layer::MilkyWay)) as f32,
             grid_opacity: visibility.opacity(Layer::Grid) as f32,
             night_vision: input.night_vision as f32,
             light_pollution: (input.sky_quality.artificial_ratio * light_pollution_opacity) as f32,
@@ -963,29 +932,19 @@ fn satellite_instance(
     observation: &SatelliteObservation,
     limiting_magnitude: f64,
     opacity: f32,
-    is_highlighted: bool,
 ) -> BodyInstance {
-    let (magnitude, color) = match (observation.is_sunlit, is_highlighted) {
-        (true, false) => (
+    let (magnitude, color) = if observation.is_sunlit {
+        (
             observation
                 .visual_magnitude
                 .min(limiting_magnitude - SATELLITE_MIN_VISIBILITY_MAGNITUDES),
             SATELLITE_SUNLIT_COLOR,
-        ),
-        (true, true) => (
-            observation
-                .visual_magnitude
-                .min(limiting_magnitude - SATELLITE_MIN_VISIBILITY_MAGNITUDES),
-            HIGHLIGHT_COLOR,
-        ),
-        (false, false) => (
+        )
+    } else {
+        (
             limiting_magnitude - SATELLITE_ECLIPSED_VISIBILITY_MAGNITUDES,
             SATELLITE_ECLIPSED_COLOR,
-        ),
-        (false, true) => (
-            limiting_magnitude - SATELLITE_ECLIPSED_VISIBILITY_MAGNITUDES,
-            HIGHLIGHT_ECLIPSED_COLOR,
-        ),
+        )
     };
 
     BodyInstance::new(

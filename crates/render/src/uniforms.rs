@@ -178,35 +178,6 @@ pub struct LineSegment {
     pub width_px: f32,
 }
 
-/// A satellite or marker in the orbit view, matching `PointInput` in `orbit_points.wgsl`.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
-pub struct OrbitPoint {
-    /// World position in Earth radii.
-    pub position: [f32; 3],
-    /// Logical pixels across.
-    pub size_px: f32,
-    /// Linear HDR color.
-    pub color: [f32; 3],
-    /// How much of the point still shows while behind the Earth.
-    pub occluded_alpha: f32,
-}
-
-/// The orbit view camera and Earth, matching `Orbit` in `orbit_common.wgsl`. World space
-/// is Earth-centered and inertial (TEME), in Earth radii.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
-pub struct OrbitUniforms {
-    pub view_projection: [[f32; 4]; 4],
-    pub inverse_view_projection: [[f32; 4]; 4],
-    pub camera_position: [f32; 4],
-    pub sun_direction: [f32; 4],
-    /// Columns of the rotation from world to Earth-fixed axes, each padded to 16 bytes.
-    pub earth_fixed_from_world: [[f32; 4]; 3],
-    /// Observer position on the surface (xyz) and marker opacity (w).
-    pub observer: [f32; 4],
-}
-
 /// Location picker globe, matching `Globe` in `globe.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Pod, Zeroable)]

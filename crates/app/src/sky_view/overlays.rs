@@ -568,7 +568,6 @@ impl SkyView {
                 }
                 Icon::Clock => view.toggle_time_panel(cx),
                 Icon::Earth => view.toggle_location_picker(cx),
-                Icon::Satellite => view.toggle_ground_station(cx),
                 Icon::Layers => view.toggle_layers_panel(cx),
                 Icon::Atmosphere => view.toggle_layer(Layer::Atmosphere, cx),
                 Icon::LightPollution => view.toggle_layer(Layer::LightPollution, cx),
@@ -614,11 +613,6 @@ impl SkyView {
                 (Icon::Search, "Search  /", self.panels.search.target() > 0.5),
                 (Icon::Clock, "Time  T", self.panels.time.target() > 0.5),
                 (Icon::Earth, "Location  W", self.globe.is_open()),
-                (
-                    Icon::Satellite,
-                    "Ground station  G",
-                    self.ground_station.is_enabled,
-                ),
             ],
             vec![
                 (Icon::Layers, "Layers  L", self.panels.layers.target() > 0.5),

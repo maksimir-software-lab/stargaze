@@ -18,7 +18,6 @@ pub enum Icon {
     Pause,
     Slower,
     Faster,
-    Satellite,
 }
 
 impl Icon {
@@ -37,12 +36,11 @@ impl Icon {
             Self::Pause => "icons/pause.svg",
             Self::Slower => "icons/slower.svg",
             Self::Faster => "icons/faster.svg",
-            Self::Satellite => "icons/satellite.svg",
         }
     }
 }
 
-const ICON_FILES: [(&str, &[u8]); 14] = [
+const ICON_FILES: [(&str, &[u8]); 13] = [
     (
         "icons/layers.svg",
         include_bytes!("../../../../assets/icons/layers.svg"),
@@ -94,10 +92,6 @@ const ICON_FILES: [(&str, &[u8]); 14] = [
     (
         "icons/faster.svg",
         include_bytes!("../../../../assets/icons/faster.svg"),
-    ),
-    (
-        "icons/satellite.svg",
-        include_bytes!("../../../../assets/icons/satellite.svg"),
     ),
 ];
 

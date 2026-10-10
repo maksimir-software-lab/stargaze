@@ -9,8 +9,6 @@ import { DOWNLOAD_URL, MINIMUM_MACOS_VERSION } from "./config";
 
 const SCREENSHOT_WIDTH_PX = 1_280;
 const SCREENSHOT_HEIGHT_PX = 820;
-const ORBIT_WIDTH_PX = 1_040;
-const ORBIT_HEIGHT_PX = 800;
 
 const GESTURES = [
   { word: "Drag", caption: "to look around" },
@@ -64,7 +62,7 @@ const Hero = () => (
       </p>
       <Headline level="h1" lines={["The night sky,", "live."]} delayInSeconds={0.15} />
       <p class="subtitle word" style={{ "--delay": "0.7s" }}>
-        Every star, planet and satellite above you, right now.
+        Every star, planet and galaxy above you, right now.
       </p>
       <div class="actions word" style={{ "--delay": "0.85s" }}>
         <DownloadButton label="Download for Mac" />
@@ -185,15 +183,6 @@ export const App = () => (
         alt="The Andromeda Galaxy in Stargaze, with its details panel"
         width={SCREENSHOT_WIDTH_PX}
         height={SCREENSHOT_HEIGHT_PX}
-      />
-      <Feature
-        lines={["Everything in orbit,", "one key away."]}
-        text="Follow every active satellite, its passes over you and its path around Earth."
-        source="/shots/orbit.jpg"
-        alt="Earth surrounded by thousands of satellites, with one orbit highlighted"
-        width={ORBIT_WIDTH_PX}
-        height={ORBIT_HEIGHT_PX}
-        isFramed={false}
       />
       <Gestures />
       <Details />

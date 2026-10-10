@@ -25,7 +25,3 @@ places.bin
   admin1CodesASCII), https://www.geonames.org, licensed under CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/).
 Satellite orbital data is fetched at runtime from CelesTrak (https://celestrak.org).
-
-coastlines.bin
-  Derived from Natural Earth 1:110m land polygons, https://www.naturalearthdata.com,
-  in the public domain.

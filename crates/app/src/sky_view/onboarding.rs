@@ -38,16 +38,11 @@ enum Step {
     Welcome,
     Location,
     Controls,
-    GroundStation,
+    Plan,
 }
 
 impl Step {
-    const ALL: [Self; 4] = [
-        Self::Welcome,
-        Self::Location,
-        Self::Controls,
-        Self::GroundStation,
-    ];
+    const ALL: [Self; 4] = [Self::Welcome, Self::Location, Self::Controls, Self::Plan];
 
     fn index(self) -> usize {
         Self::ALL
@@ -359,7 +354,7 @@ impl SkyView {
                 .child(subtitle(
                     theme,
                     &key,
-                    "Every star, planet and satellite above you, right now.",
+                    "Every star, planet and galaxy above you, right now.",
                     0.75,
                 ))
                 .into_any_element(),
@@ -404,20 +399,15 @@ impl SkyView {
                         .child(gesture(theme, &key, "Click", "to identify", 0.65)),
                 )
                 .into_any_element(),
-            Step::GroundStation => column()
+            Step::Plan => column()
                 .gap(px(40.0))
-                .child(headline(
-                    theme,
-                    &key,
-                    &["Everything in orbit,", "one key away."],
-                    0.1,
-                ))
+                .child(headline(theme, &key, &["Any night,", "any moment."], 0.1))
                 .child(
                     div()
                         .flex()
                         .gap(px(48.0))
-                        .child(shortcut(theme, &key, "G", "Ground station", 0.6))
-                        .child(shortcut(theme, &key, "O", "Orbit view", 0.72)),
+                        .child(shortcut(theme, &key, "T", "Travel in time", 0.6))
+                        .child(shortcut(theme, &key, "/", "Find anything", 0.72)),
                 )
                 .into_any_element(),
         }
@@ -458,7 +448,7 @@ impl SkyView {
                             theme,
                             match step {
                                 Step::Welcome => "Begin",
-                                Step::GroundStation => "Start stargazing",
+                                Step::Plan => "Start stargazing",
                                 Step::Location | Step::Controls => "Continue",
                             },
                         )
@@ -528,7 +518,7 @@ mod tests {
         assert_eq!(onboarding.maybe_step, Some(Step::Location));
         assert!(onboarding.go(1) && onboarding.go(1));
         assert!(!onboarding.go(1));
-        assert_eq!(onboarding.maybe_step, Some(Step::GroundStation));
+        assert_eq!(onboarding.maybe_step, Some(Step::Plan));
         assert_eq!(onboarding.entrance_count, 3);
         assert!(!Onboarding::new(true).is_active());
     }

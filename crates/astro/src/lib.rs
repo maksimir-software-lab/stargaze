@@ -3,7 +3,6 @@
 
 pub mod catalog;
 pub mod frames;
-pub mod ground_station;
 pub mod minor_bodies;
 pub mod moon;
 pub mod rotation;

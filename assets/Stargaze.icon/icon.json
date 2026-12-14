@@ -1,37 +1,19 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.02000,0.03500,0.11000,1.00000",
-      "display-p3:0.36000,0.20000,0.38000,1.00000"
+      "display-p3:0.065,0.11,0.205,1.0",
+      "display-p3:0.012,0.022,0.055,1.0"
     ],
     "orientation" : {
       "start" : { "x" : 0.5, "y" : 0 },
-      "stop" : { "x" : 0.5, "y" : 0.72 }
+      "stop" : { "x" : 0.5, "y" : 1 }
     }
   },
   "groups" : [
     {
-      "name" : "Foreground ridge",
+      "name" : "Moon",
       "layers" : [
-        { "image-name" : "ridge-front.svg", "name" : "ridge-front" }
-      ],
-      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
-      "translucency" : { "enabled" : false, "value" : 0 }
-    },
-    {
-      "name" : "Back ridge",
-      "layers" : [
-        { "image-name" : "ridge-back.svg", "name" : "ridge-back" }
-      ],
-      "shadow" : { "kind" : "neutral", "opacity" : 0.4 },
-      "translucency" : { "enabled" : true, "value" : 0.3 }
-    },
-    {
-      "name" : "Sky",
-      "layers" : [
-        { "image-name" : "star.svg", "name" : "star" },
-        { "image-name" : "trail.svg", "name" : "trail" },
-        { "image-name" : "stars.svg", "name" : "stars" }
+        { "image-name" : "moon.svg", "name" : "moon" }
       ],
       "shadow" : { "kind" : "none", "opacity" : 0 },
       "translucency" : { "enabled" : false, "value" : 0 }

@@ -57,10 +57,13 @@ enum Task {
     },
     /// Build a release `Stargaze.app` bundle in `target/release`.
     Bundle,
+    /// Verify the signed, stapled DMG and print its release version.
+    VerifyDownload,
     /// Build, sign, package and notarize a DMG for direct download. Reads the signing
     /// identity from `STARGAZE_SIGNING_IDENTITY`, and notarizes with the notarytool keychain
     /// profile in `STARGAZE_NOTARY_PROFILE` or the App Store Connect API key in
-    /// `APPLE_NOTARY_KEY_PATH`, `APPLE_NOTARY_KEY_ID` and `APPLE_NOTARY_ISSUER_ID`.
+    /// `APPLE_NOTARY_KEY_PATH`, `APPLE_NOTARY_KEY_ID` and (for team keys) `APPLE_NOTARY_ISSUER_ID`.
+    /// Set `STARGAZE_APPLE_ID` and `STARGAZE_TEAM_ID` for an interactive password prompt.
     Release {
         /// Build an ad-hoc signed DMG without a Developer ID, for local testing.
         #[arg(long)]
@@ -108,6 +111,7 @@ fn main() -> Result<()> {
             limiting_magnitude,
         ),
         Task::Bundle => bundle::build().map(|_| ()),
+        Task::VerifyDownload => release::verify_download(),
         Task::Release { is_unsigned } => release::run_release(is_unsigned),
     }
 }

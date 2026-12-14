@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "deploy": "sh deploy.sh",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "node --test worker.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -15,6 +17,7 @@
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.0-next.49",
     "typescript": "7.0.2",
-    "vite": "8.3.4"
+    "vite": "8.3.4",
+    "wrangler": "4.173.1"
   }
 }

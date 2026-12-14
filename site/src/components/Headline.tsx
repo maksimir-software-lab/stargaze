@@ -36,7 +36,7 @@ export const Headline = (props: HeadlineProps) => {
   );
 
   return props.level === "h1" ? (
-    <h1 class="headline headline-hero">{content()}</h1>
+    <h1 class="headline headline-hero" aria-label={props.lines.join(" ")}>{content()}</h1>
   ) : (
     <h2 class="headline">{content()}</h2>
   );

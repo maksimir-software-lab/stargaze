@@ -1,11 +1,11 @@
 //! A direct-download release: the bundle signed with a Developer ID under the hardened
-//! runtime, packed into a DMG, notarized by Apple and stapled. Credentials stay in the
-//! keychain; only their names come from the environment.
+//! runtime, packed into a DMG, notarized by Apple and stapled. Passwords are entered
+//! through notarytool or managed in the keychain.
 
 use std::{
     env, fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
 };
 
 use anyhow::{Context, Result, bail, ensure};
@@ -14,6 +14,8 @@ use crate::{
     bundle::{self, APP_NAME, display},
     workspace_root,
 };
+
+const AD_HOC_IDENTITY: &str = "-";
 
 /// The `Developer ID Application: …` identity in the login keychain.
 const SIGNING_IDENTITY_VARIABLE: &str = "STARGAZE_SIGNING_IDENTITY";
@@ -30,24 +32,32 @@ fn notary_credentials() -> Option<Vec<String>> {
         return Some(vec!["--keychain-profile".to_owned(), profile]);
     }
 
+    if let (Ok(apple_id), Ok(team_id)) =
+        (env::var("STARGAZE_APPLE_ID"), env::var("STARGAZE_TEAM_ID"))
+    {
+        return Some(vec![
+            "--apple-id".to_owned(),
+            apple_id,
+            "--team-id".to_owned(),
+            team_id,
+        ]);
+    }
+
     let key_path = env::var(NOTARY_KEY_PATH_VARIABLE).ok()?;
     let key_id = env::var(NOTARY_KEY_ID_VARIABLE).ok()?;
-    let issuer_id = env::var(NOTARY_ISSUER_ID_VARIABLE).ok()?;
+    let mut credentials = vec!["--key".to_owned(), key_path, "--key-id".to_owned(), key_id];
 
-    Some(vec![
-        "--key".to_owned(),
-        key_path,
-        "--key-id".to_owned(),
-        key_id,
-        "--issuer".to_owned(),
-        issuer_id,
-    ])
+    if let Ok(issuer_id) = env::var(NOTARY_ISSUER_ID_VARIABLE) {
+        credentials.extend(["--issuer".to_owned(), issuer_id]);
+    }
+
+    Some(credentials)
 }
-const AD_HOC_IDENTITY: &str = "-";
 
 fn run(command: &mut Command) -> Result<()> {
-    let description = format!("{command:?}");
+    let description = command.get_program().to_string_lossy().into_owned();
     let status = command
+        .stdout(Stdio::from(std::io::stderr()))
         .status()
         .with_context(|| format!("running {description}"))?;
 
@@ -107,11 +117,9 @@ fn notarize(dmg_path: &Path, credentials: &[String]) -> Result<()> {
         .arg(dmg_path)
         .args(credentials)
         .arg("--wait"))?;
+
     run(Command::new("xcrun")
         .args(["stapler", "staple"])
-        .arg(dmg_path))?;
-    run(Command::new("xcrun")
-        .args(["stapler", "validate"])
         .arg(dmg_path))
 }
 
@@ -132,6 +140,13 @@ pub fn run_release(is_unsigned: bool) -> Result<()> {
              local test build"
         ),
     };
+    let credentials = if is_unsigned {
+        Vec::new()
+    } else {
+        notary_credentials().context(
+            "set STARGAZE_NOTARY_PROFILE, provide STARGAZE_APPLE_ID and STARGAZE_TEAM_ID together, or an App Store Connect key",
+        )?
+    };
     let bundle_path = bundle::build()?;
     let dmg_path = dmg_path();
 
@@ -148,24 +163,31 @@ pub fn run_release(is_unsigned: bool) -> Result<()> {
     }
 
     sign(&dmg_path, &identity)?;
+    notarize(&dmg_path, &credentials)?;
+    verify_download()
+}
 
-    match notary_credentials() {
-        Some(credentials) => {
-            notarize(&dmg_path, &credentials)?;
-            run(Command::new("spctl")
-                .args(["--assess", "--type", "open", "--context"])
-                .arg("context:primary-signature")
-                .arg("--verbose")
-                .arg(&dmg_path))?;
-            eprintln!("wrote notarized {}", display(&dmg_path));
-        }
-        None => eprintln!(
-            "wrote signed {} without notarization; set {NOTARY_PROFILE_VARIABLE}, or \
-             {NOTARY_KEY_PATH_VARIABLE}, {NOTARY_KEY_ID_VARIABLE} and {NOTARY_ISSUER_ID_VARIABLE}, \
-             to notarize",
-            display(&dmg_path)
-        ),
-    }
+pub fn verify_download() -> Result<()> {
+    let installer = dmg_path();
+
+    run(Command::new("codesign")
+        .args(["--verify", "--strict"])
+        .arg(&installer))?;
+    run(Command::new("xcrun")
+        .args(["stapler", "validate"])
+        .arg(&installer))?;
+    run(Command::new("spctl")
+        .args([
+            "--assess",
+            "--type",
+            "open",
+            "--context",
+            "context:primary-signature",
+            "--verbose",
+        ])
+        .arg(&installer))?;
+
+    println!("{}", env!("CARGO_PKG_VERSION"));
 
     Ok(())
 }

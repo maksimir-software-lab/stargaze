@@ -20,6 +20,10 @@ const VIEWS = [
   { image: "trifid", label: "Trifid Nebula", alt: "The Trifid Nebula and its branching dust lanes" },
 ];
 
+const IMAGE_WIDTHS_IN_PX = [448, 640, 832, 1_024, 1_280];
+const getImageUrl = (image: string, widthInPx: number) =>
+  `${import.meta.env.BASE_URL}shots/${image}-${widthInPx}.webp`;
+
 const SWIPE_THRESHOLD_IN_PX = 44;
 
 const getAdjacentView = (view: typeof SKY, direction: -1 | 1) =>
@@ -51,7 +55,11 @@ export const Screenshot = () => {
   return (
     <figure id="sky" class="screenshots" aria-label="Stargaze screenshots">
       <img
-        src={`${import.meta.env.BASE_URL}shots/${selectedView().image}.jpg`}
+        sizes="(max-width: 400px) calc(100vw - 40px), (max-width: 880px) 90vw, (max-width: 1600px) 51.6vw, 826px"
+        srcset={IMAGE_WIDTHS_IN_PX.map((widthInPx) =>
+          `${getImageUrl(selectedView().image, widthInPx)} ${widthInPx}w`
+        ).join(", ")}
+        src={getImageUrl(selectedView().image, 832)}
         alt={selectedView().alt}
         width="1280"
         height="820"

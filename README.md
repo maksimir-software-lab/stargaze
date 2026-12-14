@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="site/public/shots/sky.jpg" alt="Stargaze showing the Milky Way rising over the mountains around Sarajevo at dusk" />
+  <img src="site/public/shots/sky-1280.webp" alt="Stargaze showing the Milky Way rising over the mountains around Sarajevo at dusk" />
 </p>
 
 Stargaze renders the sky above you in real time: every star, planet and galaxy, seen from where you stand, with the mountains on your horizon and the light pollution over your city. It is written in Rust, draws with Metal through wgpu, and stays out of the way, idling around 1% CPU.

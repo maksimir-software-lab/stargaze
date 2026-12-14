@@ -23,6 +23,10 @@ const KIND_GALAXY: u32 = 0u;
 const KIND_EMISSION: u32 = 1u;
 const KIND_PLANETARY: u32 = 2u;
 const KIND_REFLECTION: u32 = 3u;
+const KIND_OPEN_CLUSTER: u32 = 5u;
+const DIFFUSE_ROLLOFF_START_PX: f32 = 3.0;
+const DIFFUSE_ROLLOFF_END_PX: f32 = 12.0;
+const DIFFUSE_PEAK_LIMIT: f32 = 0.012;
 const NO_SPRITE: u32 = 0xffffffffu;
 const GALAXY_GAIN: f32 = 3.0;
 const NEBULA_GAIN: f32 = 1.4;
@@ -96,6 +100,11 @@ fn sprite_weight(half_size_px: f32) -> f32 {
 @vertex
 fn vertex_main(input: DeepSkyInput) -> DeepSkyOutput {
     var output: DeepSkyOutput;
+    if input.kind == KIND_OPEN_CLUSTER {
+        output.position = CULLED;
+        return output;
+    }
+
     let center = input.direction_j2000;
     let center_horizontal = apparent_horizontal(center);
     let center_camera = camera_from_horizontal(center_horizontal);
@@ -137,7 +146,12 @@ fn vertex_main(input: DeepSkyInput) -> DeepSkyOutput {
     output.local = corner;
     output.color = kind_color(input.kind);
     // Small objects keep their point-like energy; resolved ones hold their surface brightness.
-    output.peak_intensity = max(energy / (integral * area_px), surface_peak);
+    let peak = max(energy / (integral * area_px), surface_peak);
+    // Integrated magnitudes can include bright cluster stars already drawn in the star pass.
+    let resolved = smoothstep(DIFFUSE_ROLLOFF_START_PX, DIFFUSE_ROLLOFF_END_PX, half_minor_px / sky.pixel_scale);
+    let diffuse = input.kind == KIND_EMISSION || input.kind == KIND_REFLECTION;
+    let rolloff = select(0.0, resolved, diffuse);
+    output.peak_intensity = peak / (1.0 + rolloff * peak / DIFFUSE_PEAK_LIMIT);
     output.bulge_scale = bulge_scale;
     output.kind = input.kind;
 

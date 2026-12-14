@@ -1,0 +1,8 @@
+:root { color-scheme: dark; font: 17px/1.6 system-ui, sans-serif; background: #050608; color: #bcc4d3 }
+body { max-width: 62ch; margin: 4rem auto; padding: 0 1.5rem }
+a { color: #9fd6ff }
+h1, h2 { color: #f4f6fb; line-height: 1.2; letter-spacing: -.03em }
+h2 { margin-top: 2rem; font-size: 1.25rem }
+address { font-style: normal }
+dt { color: #f4f6fb; font-weight: 600 }
+dd { margin: 0 0 .65rem; overflow-wrap: anywhere }

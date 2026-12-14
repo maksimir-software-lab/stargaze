@@ -75,6 +75,7 @@ struct Manifest {
 struct SpriteEntry {
     object: String,
     catalog_designation: String,
+    diffuse_magnitude: Option<f32>,
     download_url: String,
     ra_deg: f64,
     dec_deg: f64,
@@ -143,7 +144,7 @@ pub fn build(output_directory: &Path, objects: &mut [DeepSkyObject]) -> Result<(
                 )
                 .as_vec3()
                 .to_array(),
-                magnitude: object.record.magnitude,
+                magnitude: entry.diffuse_magnitude.unwrap_or(object.record.magnitude),
                 half_width_rad: (entry.fov_width_arcmin / ARCMIN_PER_DEGREE / 2.0).to_radians()
                     as f32,
                 half_height_rad: (entry.fov_height_arcmin / ARCMIN_PER_DEGREE / 2.0).to_radians()

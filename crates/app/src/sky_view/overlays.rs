@@ -219,10 +219,10 @@ impl SkyView {
         let deep_sky_labels = self.catalogs.sprites.iter().filter_map(|sprite| {
             let index = sprite.deep_sky_index;
             let record = self.catalogs.deep_sky.get(index as usize)?;
-            let layer = if record.kind().is_nebula() {
-                Layer::Nebulae
-            } else {
+            let layer = if record.kind() == stargaze_astro::catalog::DeepSkyKind::Galaxy {
                 Layer::Galaxies
+            } else {
+                Layer::Nebulae
             };
             let opacity = visibility.opacity(layer) as f32;
             let direction = DVec3::from_array(record.direction_j2000.map(f64::from));

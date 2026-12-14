@@ -52,9 +52,14 @@ export const App = () => (
       <Screenshot />
     </main>
     <footer>
-      <span>
-        © 2026 Nico Möhn · <a href="https://github.com/maksimir-software-lab/stargaze">GitHub</a> · <a href="/privacy">Privacy</a>
-      </span>
+      <div class="company">
+        <span>© 2026 Maksimir software lab d.o.o.</span>
+        <nav aria-label="Company and project">
+          <a href="/imprint">Imprint</a>
+          <a href="/privacy">Privacy</a>
+          <a href="https://github.com/maksimir-software-lab/stargaze">GitHub</a>
+        </nav>
+      </div>
       <span class="credits">
         Stars from HYG and ESA Gaia DR3 · Deep sky from OpenNGC · Milky Way from ESA/Gaia/DPAC · Satellites from
         CelesTrak · Maps © OpenStreetMap contributors

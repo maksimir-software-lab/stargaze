@@ -156,6 +156,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pleiades_search_points_to_the_photographed_cluster() {
+        let catalogs = Catalogs::load().expect("embedded catalogs");
+        let index = SearchIndex::new(&catalogs);
+        let Some(SkyObject::DeepSky(cluster)) = index.find("M45", &catalogs, &[]) else {
+            panic!("missing Pleiades");
+        };
+
+        for name in ["Pleiades", "Mel 22"] {
+            assert_eq!(
+                index.find(name, &catalogs, &[]),
+                Some(SkyObject::DeepSky(cluster))
+            );
+        }
+
+        assert_eq!(
+            catalogs.deep_sky[cluster as usize].kind(),
+            stargaze_astro::catalog::DeepSkyKind::OpenCluster
+        );
+        assert!(
+            catalogs
+                .sprites
+                .iter()
+                .any(|sprite| sprite.deep_sky_index == cluster)
+        );
+    }
+
+    #[test]
     fn finds_objects_by_common_names_and_designations() {
         let catalogs = Catalogs::load().expect("embedded catalogs");
         let index = SearchIndex::new(&catalogs);

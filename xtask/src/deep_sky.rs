@@ -112,7 +112,11 @@ fn kind_from_type(object_type: &str) -> Option<DeepSkyKind> {
 }
 
 fn object_from_row(row: &OpenNgcRow) -> Option<DeepSkyObject> {
-    let kind = kind_from_type(&row.object_type)?;
+    let kind = if row.object_type == "OCl" && row.messier.is_some() {
+        DeepSkyKind::OpenCluster
+    } else {
+        kind_from_type(&row.object_type)?
+    };
     let major_axis_arcmin = row.major_axis_arcmin.unwrap_or(DEFAULT_AXIS_ARCMIN);
     let minor_axis_arcmin = row.minor_axis_arcmin.unwrap_or(major_axis_arcmin);
     let measured_magnitude = row.visual_magnitude.or_else(|| {
@@ -195,7 +199,7 @@ fn sexagesimal(text: &str) -> Option<f64> {
 
 /// Turns `NGC0224` into `NGC 224`, leaving other identifiers untouched.
 pub fn catalog_designation(name: &str) -> String {
-    ["NGC", "IC"]
+    ["NGC", "IC", "Mel"]
         .iter()
         .find_map(|prefix| {
             let number = name.strip_prefix(prefix)?;
@@ -224,6 +228,7 @@ mod tests {
     #[test]
     fn normalizes_catalog_designations() {
         assert_eq!(catalog_designation("NGC0224"), "NGC 224");
+        assert_eq!(catalog_designation("Mel022"), "Mel 22");
         assert_eq!(catalog_designation("IC1613"), "IC 1613");
         assert_eq!(catalog_designation("NGC5194A"), "NGC 5194A");
         assert_eq!(catalog_designation("ESO056-115"), "ESO056-115");

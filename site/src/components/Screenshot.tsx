@@ -1,55 +1,103 @@
 import { createSignal, For } from "solid-js";
 
-const SKY = {
-  label: "Milky Way",
-  source: `${import.meta.env.BASE_URL}shots/sky.jpg`,
-  alt: "The Milky Way above the mountains around Sarajevo at dusk in Stargaze",
-  caption: "The Milky Way over Sarajevo at 7:35 pm.",
-};
+const SKY = { image: "sky", label: "Milky Way", alt: "The Milky Way above the mountains around Sarajevo at dusk" };
 
 const VIEWS = [
   SKY,
-  {
-    label: "Andromeda",
-    source: `${import.meta.env.BASE_URL}shots/andromeda.jpg`,
-    alt: "Stargaze following the Andromeda Galaxy with its brightness, position and size in the details panel",
-    caption: "Five hours later, Andromeda is almost directly overhead.",
-  },
+  { image: "moon", label: "Moon", alt: "The sunlit portion of the Moon seen from Earth" },
+  { image: "orion", label: "Orion Nebula", alt: "The Orion Nebula and the stars at its center" },
+  { image: "saturn", label: "Saturn", alt: "Saturn and its rings" },
+  { image: "andromeda", label: "Andromeda", alt: "The Andromeda Galaxy and its two smaller companions" },
+  { image: "pleiades", label: "Pleiades", alt: "The bright stars of the Pleiades cluster" },
+  { image: "whirlpool", label: "Whirlpool Galaxy", alt: "The Whirlpool Galaxy and its smaller neighbor" },
+  { image: "jupiter", label: "Jupiter", alt: "The cloud bands on Jupiter" },
+  { image: "ring", label: "Ring Nebula", alt: "The glowing oval of the Ring Nebula" },
+  { image: "lagoon", label: "Lagoon Nebula", alt: "The Lagoon and Trifid nebulae in Sagittarius" },
+  { image: "crab", label: "Crab Nebula", alt: "The filaments of the Crab Nebula" },
+  { image: "sombrero", label: "Sombrero Galaxy", alt: "The dark dust lane across the Sombrero Galaxy" },
+  { image: "triangulum", label: "Triangulum Galaxy", alt: "The spiral arms of the Triangulum Galaxy" },
+  { image: "catseye", label: "Cat’s Eye Nebula", alt: "Nested shells of gas in the Cat’s Eye Nebula" },
+  { image: "trifid", label: "Trifid Nebula", alt: "The Trifid Nebula and its branching dust lanes" },
 ];
+
+const SWIPE_THRESHOLD_IN_PX = 44;
+
+const getAdjacentView = (view: typeof SKY, direction: -1 | 1) =>
+  VIEWS.at((VIEWS.indexOf(view) + direction + VIEWS.length) % VIEWS.length) ?? SKY;
+
+const ROTATION_BY_DIRECTION = {
+  previous: "rotate(180 8 8)",
+  next: "",
+  down: "rotate(90 8 8)",
+};
+
+const Chevron = (props: { direction: keyof typeof ROTATION_BY_DIRECTION }) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path
+      d="M6 3.5 10.5 8 6 12.5"
+      transform={ROTATION_BY_DIRECTION[props.direction]}
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+);
 
 export const Screenshot = () => {
   const [selectedView, setSelectedView] = createSignal(SKY);
+  const [maybeTouchStart, setTouchStart] = createSignal<Touch>();
 
   return (
-    <figure id="sky">
-      <div class="screenshots">
-        <For each={VIEWS}>
-          {(view) => (
-            <img
-              src={view.source}
-              alt={view.alt}
-              width="1280"
-              height="820"
-              aria-hidden={selectedView().source === view.source ? "false" : "true"}
-            />
-          )}
-        </For>
-      </div>
-      <figcaption>
-        <div class="view-picker" role="group" aria-label="App screenshots">
-          <For each={VIEWS}>
-            {(view) => (
-              <button
-                type="button"
-                aria-pressed={selectedView().source === view.source ? "true" : "false"}
-                onClick={() => setSelectedView(view)}
-              >
-                {view.label}
-              </button>
-            )}
-          </For>
-        </div>
-        <p aria-live="polite">{selectedView().caption}</p>
+    <figure id="sky" class="screenshots" aria-label="Stargaze screenshots">
+      <img
+        src={`${import.meta.env.BASE_URL}shots/${selectedView().image}.jpg`}
+        alt={selectedView().alt}
+        width="1280"
+        height="820"
+        draggable={false}
+        onTouchStart={(event) => {
+          setTouchStart(event.touches.length === 1 ? event.touches.item(0) ?? undefined : undefined);
+        }}
+        onTouchCancel={() => setTouchStart(undefined)}
+        onTouchEnd={(event) => {
+          const maybeStart = maybeTouchStart();
+          const maybeEnd = event.changedTouches.item(0);
+          setTouchStart(undefined);
+
+          if (!maybeStart || !maybeEnd) {
+            return;
+          }
+
+          const distanceInPx = maybeStart.clientX - maybeEnd.clientX;
+
+          if (Math.abs(distanceInPx) > Math.max(SWIPE_THRESHOLD_IN_PX, Math.abs(maybeStart.clientY - maybeEnd.clientY))) {
+            setSelectedView(getAdjacentView(selectedView(), distanceInPx > 0 ? 1 : -1));
+          }
+        }}
+      />
+      <figcaption class="view-picker">
+        <button type="button" aria-label="Previous object" onClick={() => setSelectedView(getAdjacentView(selectedView(), -1))}>
+          <Chevron direction="previous" />
+        </button>
+        <label class="object-picker">
+          <span aria-live="polite">{selectedView().label}</span>
+          <Chevron direction="down" />
+          <select
+            aria-label="Choose a sky object"
+            value={selectedView().image}
+            onChange={(event) => {
+              setSelectedView(VIEWS.at(event.currentTarget.selectedIndex) ?? SKY);
+            }}
+          >
+            <For each={VIEWS}>
+              {(view) => <option value={view.image}>{view.label}</option>}
+            </For>
+          </select>
+        </label>
+        <button type="button" aria-label="Next object" onClick={() => setSelectedView(getAdjacentView(selectedView(), 1))}>
+          <Chevron direction="next" />
+        </button>
       </figcaption>
     </figure>
   );

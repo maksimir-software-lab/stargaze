@@ -176,15 +176,17 @@ pub enum DeepSkyKind {
     PlanetaryNebula = 2,
     ReflectionNebula = 3,
     SupernovaRemnant = 4,
+    OpenCluster = 5,
 }
 
 impl DeepSkyKind {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Galaxy,
         Self::EmissionNebula,
         Self::PlanetaryNebula,
         Self::ReflectionNebula,
         Self::SupernovaRemnant,
+        Self::OpenCluster,
     ];
 
     pub fn from_raw(raw: u32) -> Self {
@@ -201,11 +203,12 @@ impl DeepSkyKind {
             Self::PlanetaryNebula => "Planetary nebula",
             Self::ReflectionNebula => "Reflection nebula",
             Self::SupernovaRemnant => "Supernova remnant",
+            Self::OpenCluster => "Open cluster",
         }
     }
 
     pub fn is_nebula(self) -> bool {
-        self != Self::Galaxy
+        !matches!(self, Self::Galaxy | Self::OpenCluster)
     }
 }
 

@@ -4,24 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy · Stargaze</title>
-    <style>
-      :root { color-scheme: dark; font: 17px/1.6 system-ui, sans-serif; background: #050608; color: #bcc4d3 }
-      body { max-width: 62ch; margin: 4rem auto; padding: 0 1.5rem }
-      a { color: #9fd6ff }
-      h1, h2 { color: #f4f6fb; line-height: 1.2; letter-spacing: -.03em }
-      h2 { margin-top: 2rem; font-size: 1.25rem }
-    </style>
+    <link rel="stylesheet" href="/legal.css" />
   </head>
   <body>
     <a href="/">Back to Stargaze</a>
     <h1>Privacy</h1>
+    <p><a href="/imprint">Maksimir software lab d.o.o.</a>, Savska cesta 41, 10000 Zagreb, Croatia, operates Stargaze and is responsible for the processing described here. You can reach us at <a href="mailto:hello@maksimir.dev">hello@maksimir.dev</a>.</p>
     <h2>Visits and downloads</h2>
+    <p>We use these counts to understand how people find Stargaze and which versions they download. We rely on our legitimate interest in measuring and improving distribution.</p>
     <p>We count visits and Mac download requests without cookies. To estimate how many different people visit each day, we use the date, IP address and browser information to create a code that changes daily. Our analytics database stores the code, country, referring site or campaign source, and download version. It doesn’t store IP addresses or full referral URLs.</p>
     <p>We skip these counts when your browser sends Do Not Track or Global Privacy Control.</p>
     <h2>Optional app usage</h2>
-    <p>Usage sharing is off by default. If you turn it on, Stargaze sends a random installation ID and the app version when you use it in the foreground, once per day. We store a keyed hash of that ID to count active installations. These reports contain no location, searches or viewing history.</p>
+    <p>Usage sharing is off by default and requires your consent. If you turn it on, Stargaze sends a random installation ID and the app version when you use it in the foreground, once per day. We store a keyed hash of that ID to count active installations. These reports contain no location, searches or viewing history.</p>
     <p>Turn off Share daily usage in Settings under Privacy to stop reporting and remove the ID from your Mac. Offline mode also stops reports. If you opt in again, the app creates a new ID.</p>
+    <h2>Maps, terrain and satellites</h2>
+    <p>Stargaze saves your chosen location and preferences on your Mac. To display terrain, maps and satellite positions, it can request tiles from AWS and OpenFreeMap and orbital data from CelesTrak. Those providers receive your IP address. Map and terrain requests can reveal the area you’re viewing. Launching with <code>--offline</code> disables network requests.</p>
     <h2>Storage</h2>
-    <p>Cloudflare hosts the site and processes requests. We delete analytics records on a daily schedule after 90 days. For questions, <a href="https://github.com/maksimir-software-lab/stargaze/issues">contact us on GitHub</a> without posting personal details.</p>
+    <p>Cloudflare hosts the site and processes requests. We delete analytics records on a daily schedule after 90 days. Cloudflare may process requests outside the European Economic Area. Its <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing agreement</a> explains the safeguards for international transfers.</p>
+    <h2>Your rights</h2>
+    <p>You can ask for access, correction, deletion, restriction or a copy of your data, and object to processing based on legitimate interests. Withdrawing consent does not affect earlier processing. We may not be able to identify a specific record from your email alone.</p>
+    <p>Email <a href="mailto:hello@maksimir.dev">hello@maksimir.dev</a> for privacy requests. You can also lodge a complaint with <a href="https://azop.hr/">Croatia’s data protection authority</a> or your local supervisory authority.</p>
   </body>
 </html>

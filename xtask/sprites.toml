@@ -169,10 +169,11 @@ avm_reference_pixel_y = 367.802
 avm_reference_dimension_width = 2069
 avm_reference_dimension_height = 3426
 
-# Note: M45 has no NGC number; catalog_designation uses NGC 1435 (Merope Nebula, the brightest reflection nebula in the frame).
+# Use the Merope Nebula magnitude for diffuse light. The star catalog supplies the cluster stars.
 [[sprite]]
 object = "M45"
-catalog_designation = "NGC 1435"
+catalog_designation = "Mel 22"
+diffuse_magnitude = 7.5
 kind = "reflection"
 image_id = "noao-m45denton"
 page_url = "https://noirlab.edu/public/images/noao-m45denton/"

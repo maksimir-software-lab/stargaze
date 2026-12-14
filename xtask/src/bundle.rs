@@ -13,7 +13,7 @@ pub const APP_NAME: &str = "Stargaze";
 /// `.icns` fallback for older systems.
 const ICON_SOURCE: &str = "assets/Stargaze.icon";
 const ICON_NAME: &str = "Stargaze";
-const COPYRIGHT: &str = "Copyright © 2026 Nico Möhn";
+const COPYRIGHT: &str = "Copyright © 2026 Maksimir software lab d.o.o.";
 pub const ACKNOWLEDGEMENTS_FILE: &str = "Acknowledgements.txt";
 /// Overrides `CFBundleVersion`, for example with a CI build number.
 const BUILD_NUMBER_VARIABLE: &str = "STARGAZE_BUILD_NUMBER";

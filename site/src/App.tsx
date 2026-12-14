@@ -20,12 +20,12 @@ const Download = () => (
           Free · Version {APP_VERSION} · macOS {MINIMUM_MACOS_VERSION}+ on Apple silicon
         </p>
         <p id="install">
-          Open the downloaded .dmg and drag Stargaze to Applications.
+          Open the .dmg file and drag Stargaze into your Applications folder.
         </p>
       </>
     ) : (
       <>
-        <p>The Mac download isn’t available yet.</p>
+        <p>The Mac download is currently unavailable.</p>
         <p class="meta">Requires macOS {MINIMUM_MACOS_VERSION} or later on Apple silicon.</p>
       </>
     )}
@@ -46,9 +46,9 @@ export const App = () => (
     </header>
     <main>
       <section class="intro">
-        <Headline level="h1" lines={["The night sky,", "live."]} />
+        <Headline level="h1" lines={["What’s in the", "sky tonight?"]} />
         <p class="subtitle">
-          See what’s above your horizon now or skip ahead to plan a night under the stars.
+          Stargaze shows you the view from where you are. Find out if that bright spot is Venus or skip ahead to watch the Moon rise.
         </p>
         <Download />
       </section>

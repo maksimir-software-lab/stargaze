@@ -1,10 +1,10 @@
 import { createSignal, For } from "solid-js";
 
 const SKY = {
-  label: "Local sky",
+  label: "Milky Way",
   source: `${import.meta.env.BASE_URL}shots/sky.jpg`,
   alt: "The Milky Way above the mountains around Sarajevo at dusk in Stargaze",
-  caption: "See how hills and city lights shape the sky from your location.",
+  caption: "Looking south from Sarajevo as the Milky Way comes into view.",
 };
 
 const VIEWS = [
@@ -13,7 +13,7 @@ const VIEWS = [
     label: "Andromeda",
     source: `${import.meta.env.BASE_URL}shots/andromeda.jpg`,
     alt: "Stargaze following the Andromeda Galaxy with its brightness, position and size in the details panel",
-    caption: "Explore 2.3 million stars and zoom in on galaxies and nebulae.",
+    caption: "A closer look at the Andromeda Galaxy, almost directly overhead.",
   },
 ];
 

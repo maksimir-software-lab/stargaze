@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "analytics": "node report.mjs",
     "deploy": "sh deploy.sh",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test worker.test.mjs",
+    "test": "node --test *.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

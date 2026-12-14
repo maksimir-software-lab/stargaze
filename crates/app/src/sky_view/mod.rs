@@ -10,6 +10,9 @@ mod overlays;
 mod settings_panel;
 mod street_map;
 mod time_panel;
+mod usage;
+
+pub(crate) use usage::Usage;
 
 use std::{
     cell::RefCell,
@@ -177,6 +180,7 @@ pub struct SkyView {
     landscape: landscape::Landscape,
     onboarding: onboarding::Onboarding,
     settings: Settings,
+    next_usage_check: Instant,
     location_name: String,
     observer_latitude: Smoothed,
     observer_longitude: Smoothed,
@@ -320,6 +324,7 @@ impl SkyView {
                 NIGHT_VISION_RATE_PER_SECOND,
             ),
             settings: options.settings,
+            next_usage_check: Instant::now(),
             selection: None,
             is_following: false,
             maybe_locked_follow: None,
@@ -1306,6 +1311,10 @@ impl Render for SkyView {
             .min(MAX_FRAME_SECONDS);
 
         self.last_frame_instant = now;
+
+        if now >= self.next_usage_check && window.is_window_active() {
+            self.check_usage(now, cx);
+        }
 
         if let Some(native_view) = &self.native_view {
             native_view.sync_scale(f64::from(window.scale_factor()));

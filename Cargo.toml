@@ -4,7 +4,7 @@ members = ["crates/assets", "crates/astro", "crates/render", "crates/app", "xtas
 default-members = ["crates/app"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.98.1"
 license = "MIT OR Apache-2.0"
@@ -17,6 +17,7 @@ stargaze-render = { path = "crates/render" }
 
 anyhow = "=1.0.104"
 bytemuck = { version = "=1.25.2", features = ["derive", "extern_crate_alloc"] }
+getrandom = "=0.4.3"
 glam = { version = "=0.34.0", features = ["bytemuck"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "rayon"] }
 intel_tex_2 = "=0.5.0"

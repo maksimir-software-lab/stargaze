@@ -400,7 +400,7 @@ impl SkyView {
                 )
                 .into_any_element(),
             Step::Plan => column()
-                .gap(px(40.0))
+                .gap(px(22.0))
                 .child(headline(theme, &key, &["Any night,", "any moment."], 0.1))
                 .child(
                     div()
@@ -409,6 +409,7 @@ impl SkyView {
                         .child(shortcut(theme, &key, "T", "Travel in time", 0.6))
                         .child(shortcut(theme, &key, "/", "Find anything", 0.72)),
                 )
+                .child(self.usage_control(theme, cx))
                 .into_any_element(),
         }
     }

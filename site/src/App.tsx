@@ -56,7 +56,7 @@ export const App = () => (
     </main>
     <footer>
       <span>
-        © 2026 Nico Möhn · <a href="https://github.com/maksimir-software-lab/stargaze">GitHub</a>
+        © 2026 Nico Möhn · <a href="https://github.com/maksimir-software-lab/stargaze">GitHub</a> · <a href="/privacy">Privacy</a>
       </span>
       <span class="credits">
         Stars from HYG and ESA Gaia DR3 · Deep sky from OpenNGC · Milky Way from ESA/Gaia/DPAC · Satellites from

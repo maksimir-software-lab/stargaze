@@ -426,6 +426,12 @@ impl SkyView {
                     ],
                 ))
                 .child(divider())
+                .child(section(
+                    theme,
+                    "Privacy",
+                    [self.usage_control(theme, cx).into_any_element()],
+                ))
+                .child(divider())
                 .child(Self::about_section(theme, cx))
                 .into_any_element(),
         )

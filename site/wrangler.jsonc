@@ -6,6 +6,17 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "stargaze.maksimir.dev", "custom_domain": true }],
-  "assets": { "directory": "./dist" },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/"] },
+  "ratelimits": [{
+    "name": "ACTIVITY_LIMIT",
+    "namespace_id": "450811",
+    "simple": { "limit": 30, "period": 60 }
+  }],
+  "triggers": { "crons": ["15 0 * * *"] },
+  "d1_databases": [{
+    "binding": "ANALYTICS",
+    "database_name": "stargaze-analytics",
+    "database_id": "3f6bd00d-f9ae-44ce-ab27-bebaeb3e1fb4"
+  }],
   "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "stargaze-downloads" }]
 }

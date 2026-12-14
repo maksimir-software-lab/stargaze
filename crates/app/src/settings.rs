@@ -64,6 +64,7 @@ pub struct Preferences {
     pub time_format: TimeFormat,
     pub coordinate_format: CoordinateFormat,
     pub satellite_groups: Vec<String>,
+    pub usage: crate::sky_view::Usage,
 }
 
 impl Default for Preferences {
@@ -77,6 +78,7 @@ impl Default for Preferences {
             frame_rate_limit: FrameRateLimit::Display,
             time_format: TimeFormat::TwentyFourHour,
             coordinate_format: CoordinateFormat::Sexagesimal,
+            usage: crate::sky_view::Usage::default(),
             satellite_groups: vec!["visual".to_owned(), "stations".to_owned()],
         }
     }

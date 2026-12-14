@@ -11,16 +11,13 @@ const Download = () => (
           class="button"
           href={DOWNLOAD_URL}
           download={`Stargaze-${APP_VERSION}.dmg`}
-          aria-describedby="requirements install"
+          aria-describedby="requirements"
         >
-          Download for Mac
+          Download for free
           <span aria-hidden="true">↓</span>
         </a>
         <p id="requirements" class="meta">
-          Free · Version {APP_VERSION} · macOS {MINIMUM_MACOS_VERSION}+ on Apple silicon
-        </p>
-        <p id="install">
-          Open the .dmg file and drag Stargaze into your Applications folder.
+          Version {APP_VERSION} · Apple silicon · macOS {MINIMUM_MACOS_VERSION} or later
         </p>
       </>
     ) : (
@@ -46,9 +43,9 @@ export const App = () => (
     </header>
     <main>
       <section class="intro">
-        <Headline level="h1" lines={["What’s in the", "sky tonight?"]} />
+        <Headline level="h1" lines={["A planetarium", "for your Mac."]} />
         <p class="subtitle">
-          Stargaze shows you the view from where you are. Find out if that bright spot is Venus or skip ahead to watch the Moon rise.
+          See the stars and planets above you right now, or wind the clock back to the night you were born.
         </p>
         <Download />
       </section>

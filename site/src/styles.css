@@ -170,14 +170,6 @@ main {
   font-size: 13px;
 }
 
-#install {
-  max-width: 38ch;
-  margin-top: 16px;
-  color: var(--secondary);
-  font-size: 15px;
-  text-wrap: pretty;
-}
-
 .screenshots {
   display: grid;
   overflow: hidden;
@@ -279,8 +271,7 @@ footer {
     justify-content: center;
   }
 
-  .subtitle,
-  #install {
+  .subtitle {
     margin-inline: auto;
     text-wrap: balance;
   }

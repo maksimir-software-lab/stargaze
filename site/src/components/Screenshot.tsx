@@ -4,7 +4,7 @@ const SKY = {
   label: "Milky Way",
   source: `${import.meta.env.BASE_URL}shots/sky.jpg`,
   alt: "The Milky Way above the mountains around Sarajevo at dusk in Stargaze",
-  caption: "Looking south from Sarajevo as the Milky Way comes into view.",
+  caption: "The Milky Way over Sarajevo at 7:35 pm.",
 };
 
 const VIEWS = [
@@ -13,7 +13,7 @@ const VIEWS = [
     label: "Andromeda",
     source: `${import.meta.env.BASE_URL}shots/andromeda.jpg`,
     alt: "Stargaze following the Andromeda Galaxy with its brightness, position and size in the details panel",
-    caption: "A closer look at the Andromeda Galaxy, almost directly overhead.",
+    caption: "Five hours later, Andromeda is almost directly overhead.",
   },
 ];
 

@@ -10,19 +10,22 @@
     <a href="/">Back to Stargaze</a>
     <h1>Privacy</h1>
     <p><a href="/imprint">Maksimir software lab d.o.o.</a>, Savska cesta 41, 10000 Zagreb, Croatia, operates Stargaze and is responsible for the processing described here. You can reach us at <a href="mailto:hello@maksimir.dev">hello@maksimir.dev</a>.</p>
+    <p>You can download and use Stargaze without an account or sharing app usage. We don’t use these counts to make decisions about you.</p>
     <h2>Visits and downloads</h2>
     <p>We use these counts to understand how people find Stargaze and which versions they download. We rely on our legitimate interest in measuring and improving distribution.</p>
-    <p>We count visits and Mac download requests without cookies. To estimate how many different people visit each day, we use the date, IP address and browser information to create a code that changes daily. Our analytics database stores the code, country, referring site or campaign source, and download version. It doesn’t store IP addresses or full referral URLs.</p>
-    <p>We skip these counts when your browser sends Do Not Track or Global Privacy Control.</p>
+    <p>We count visits to the home page and Mac download requests without cookies. To estimate how many different people visit each day, we use the date, IP address and the first 256 characters of your browser’s user agent to create a code that changes daily. Our analytics database stores the daily code, date, request count, country, first referring domain or campaign source, and download version when applicable. It doesn’t store IP addresses or full referral URLs.</p>
+    <p>To opt out of these counts, enable Do Not Track or Global Privacy Control in your browser. We skip counting requests that carry either signal.</p>
     <h2>Optional app usage</h2>
-    <p>Usage sharing is off by default and requires your consent. If you turn it on, Stargaze sends a random installation ID and the app version when you use it in the foreground, once per day. We store a keyed hash of that ID to count active installations. These reports contain no location, searches or viewing history.</p>
-    <p>Turn off Share daily usage in Settings under Privacy to stop reporting and remove the ID from your Mac. Offline mode also stops reports. If you opt in again, the app creates a new ID.</p>
+    <p>Usage sharing is off by default and requires your consent. If you turn it on, Stargaze sends a random installation ID and the app version when you use it in the foreground, once per UTC day. If delivery fails, the app may retry. We store the date, version and a keyed hash of the ID. Unlike the website’s daily code, this hash lets us count the same installation across days. Cloudflare also uses the IP address to limit repeated requests. These reports contain no location, searches or viewing history.</p>
+    <p>Turn off Share daily usage in Settings under Privacy to stop reporting and remove the ID from your Mac. Offline mode also stops reports. If you opt in again, the app creates a new ID. Turning sharing off leaves past reports subject to the retention period below.</p>
     <h2>Maps, terrain and satellites</h2>
     <p>Stargaze saves your chosen location and preferences on your Mac. To display terrain, maps and satellite positions, it can request tiles from AWS and OpenFreeMap and orbital data from CelesTrak. Those providers receive your IP address. Map and terrain requests can reveal the area you’re viewing. Launching with <code>--offline</code> disables network requests.</p>
-    <h2>Storage</h2>
-    <p>Cloudflare hosts the site and processes requests. We delete analytics records on a daily schedule after 90 days. Cloudflare may process requests outside the European Economic Area. Its <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing agreement</a> explains the safeguards for international transfers.</p>
+    <h2>Questions and complaints</h2>
+    <p>If you contact us, we use your contact details and message to reply. We have a legitimate interest in answering questions and keep correspondence for as long as needed to resolve them. Where Croatian consumer law applies, we have a legal obligation to handle written complaints and keep a record for one year from receipt.</p>
+    <h2>Hosting and retention</h2>
+    <p>Cloudflare hosts the site, downloads and analytics database. It receives connection details, including your IP address, to deliver these services and protect them against abuse. We delete analytics records on a daily schedule after 90 days. Cloudflare may process requests outside the European Economic Area. Its <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">data processing agreement</a> explains the safeguards for international transfers.</p>
     <h2>Your rights</h2>
-    <p>You can ask for access, correction, deletion, restriction or a copy of your data, and object to processing based on legitimate interests. Withdrawing consent does not affect earlier processing. We may not be able to identify a specific record from your email alone.</p>
+    <p>You can ask for access, correction, deletion, restriction or a copy of your data, and object to processing based on legitimate interests. You can withdraw consent at any time in Settings. Withdrawing consent does not affect earlier processing. We may not be able to identify a specific record from your email alone.</p>
     <p>Email <a href="mailto:hello@maksimir.dev">hello@maksimir.dev</a> for privacy requests. You can also lodge a complaint with <a href="https://azop.hr/">Croatia’s data protection authority</a> or your local supervisory authority.</p>
   </body>
 </html>

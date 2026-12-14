@@ -99,19 +99,43 @@ impl SkyView {
         theme: Theme,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        div().id("usage-sharing").flex().flex_col().gap(px(5.0)).px(px(8.0))
+        let is_enabled = self.settings.preferences.usage.installation.is_some();
+        let toggle = div()
+            .id("usage-toggle")
+            .flex()
+            .gap(px(10.0))
+            .items_center()
             .cursor_pointer()
-            .child(div().flex().gap(px(10.0)).items_center()
-                .child(switch(theme, f64::from(u8::from(self.settings.preferences.usage.installation.is_some()))))
-                .child(div().text_size(px(13.0)).text_color(theme.primary()).child("Share daily usage")))
-            .child(div().text_size(px(12.0)).text_color(theme.secondary())
-                .child("Send a random installation ID and app version on days you use Stargaze. No location or searches."))
+            .child(switch(theme, f64::from(u8::from(is_enabled))))
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .text_color(theme.primary())
+                    .child("Share daily usage"),
+            )
             .on_click(cx.listener(|view, _, _, cx| {
                 view.settings.preferences.usage.toggle();
                 view.settings.save();
                 view.next_usage_check = Instant::now();
                 cx.notify();
-            }))
+            }));
+        let privacy = div()
+            .id("usage-privacy")
+            .text_size(px(12.0))
+            .text_color(theme.accent())
+            .cursor_pointer()
+            .child("Privacy policy")
+            .on_click(|_, _, cx| cx.open_url("https://stargaze.maksimir.dev/privacy"));
+
+        div()
+            .id("usage-sharing")
+            .flex()
+            .flex_col()
+            .gap(px(5.0))
+            .px(px(8.0))
+            .child(div().flex().gap(px(10.0)).items_center().child(toggle).child(privacy))
+            .child(div().text_size(px(12.0)).text_color(theme.secondary())
+                .child("Send a random installation ID and app version on days you use Stargaze. No location or searches."))
     }
 }
 

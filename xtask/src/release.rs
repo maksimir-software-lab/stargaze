@@ -3,7 +3,7 @@
 //! through notarytool or managed in the keychain.
 
 use std::{
-    env, fs,
+    env,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -79,36 +79,20 @@ fn sign(path: &Path, identity: &str) -> Result<()> {
 }
 
 fn create_dmg(bundle_path: &Path, dmg_path: &Path) -> Result<()> {
-    let staging = bundle_path.with_file_name("dmg-staging");
+    let artwork = workspace_root().join("xtask/dmg");
+    run(Command::new("xcrun")
+        .arg("swift")
+        .arg(artwork.join("background.swift"))
+        .arg(bundle_path.with_file_name("installer")))?;
 
-    if staging.exists() {
-        fs::remove_dir_all(&staging)?;
-    }
-
-    fs::create_dir_all(&staging)?;
-    run(Command::new("ditto")
-        .arg(bundle_path)
-        .arg(staging.join(format!("{APP_NAME}.app"))))?;
-    std::os::unix::fs::symlink("/Applications", staging.join("Applications"))?;
-
-    if dmg_path.exists() {
-        fs::remove_file(dmg_path)?;
-    }
-
-    run(Command::new("hdiutil")
-        .args([
-            "create",
-            "-volname",
-            APP_NAME,
-            "-format",
-            "UDZO",
-            "-srcfolder",
-        ])
-        .arg(&staging)
-        .arg(dmg_path))?;
-    fs::remove_dir_all(&staging)?;
-
-    Ok(())
+    run(Command::new("uvx")
+        .args(["--from", "dmgbuild==2.0.0", "dmgbuild", "-s"])
+        .arg(artwork.join("settings.py"))
+        .arg("-D")
+        .arg(format!("app={}", bundle_path.display()))
+        .arg(APP_NAME)
+        .arg(dmg_path))
+    .context("building the Finder installer requires uvx from uv")
 }
 
 fn notarize(dmg_path: &Path, credentials: &[String]) -> Result<()> {
@@ -148,7 +132,11 @@ pub fn run_release(is_unsigned: bool) -> Result<()> {
         )?
     };
     let bundle_path = bundle::build()?;
-    let dmg_path = dmg_path();
+    let dmg_path = if is_unsigned {
+        bundle_path.with_file_name(format!("{APP_NAME}-preview.dmg"))
+    } else {
+        dmg_path()
+    };
 
     sign(&bundle_path, &identity)?;
     run(Command::new("codesign")

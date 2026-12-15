@@ -4845,7 +4845,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "stargaze"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -4878,7 +4878,7 @@ dependencies = [
 
 [[package]]
 name = "stargaze-assets"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bytemuck",
  "image",
@@ -4891,7 +4891,7 @@ dependencies = [
 
 [[package]]
 name = "stargaze-astro"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bytemuck",
  "glam",
@@ -4906,7 +4906,7 @@ dependencies = [
 
 [[package]]
 name = "stargaze-render"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bytemuck",
  "log",
@@ -6388,7 +6388,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "clap",

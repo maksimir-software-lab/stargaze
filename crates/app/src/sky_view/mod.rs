@@ -10,6 +10,7 @@ mod overlays;
 mod settings_panel;
 mod street_map;
 mod time_panel;
+mod updates;
 mod usage;
 
 pub(crate) use usage::Usage;
@@ -180,6 +181,7 @@ pub struct SkyView {
     landscape: landscape::Landscape,
     onboarding: onboarding::Onboarding,
     settings: Settings,
+    update: updates::Update,
     next_usage_check: Instant,
     location_name: String,
     observer_latitude: Smoothed,
@@ -324,6 +326,7 @@ impl SkyView {
                 NIGHT_VISION_RATE_PER_SECOND,
             ),
             settings: options.settings,
+            update: updates::Update::Idle,
             next_usage_check: Instant::now(),
             selection: None,
             is_following: false,
@@ -359,6 +362,7 @@ impl SkyView {
             view.load_texture(slot, cx);
         }
 
+        view.check_for_updates(cx);
         view
     }
 
@@ -1399,6 +1403,7 @@ impl Render for SkyView {
                 .child(Self::header(theme, cx))
                 .children(self.compass(theme).filter(|_| is_chrome_visible))
                 .children(is_chrome_visible.then(|| self.toolbar(theme, cx)))
+                .children(self.update_notice(theme, cx))
                 .children(self.time_panel(theme, cx))
                 .children(self.layers_panel(theme, cx))
                 .children(self.settings_panel(theme, cx))

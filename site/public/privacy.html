@@ -18,6 +18,8 @@
     <h2>Optional app usage</h2>
     <p>Usage sharing is off by default and requires your consent. If you turn it on, Stargaze sends a random installation ID and the app version when you use it in the foreground, once per UTC day. If delivery fails, the app may retry. We store the date, version and a keyed hash of the ID. Unlike the website’s daily code, this hash lets us count the same installation across days. Cloudflare also uses the IP address to limit repeated requests. These reports contain no location, searches or viewing history.</p>
     <p>Turn off Share daily usage in Settings under Privacy to stop reporting and remove the ID from your Mac. Offline mode also stops reports. If you opt in again, the app creates a new ID. Turning sharing off leaves past reports subject to the retention period below.</p>
+    <h2>Update checks</h2>
+    <p>At startup and when you choose Check for Updates, Stargaze asks GitHub for the latest public release. GitHub receives your IP address. Stargaze compares versions on your Mac without sending an installation ID or your installed version. Offline mode disables these checks.</p>
     <h2>Maps, terrain and satellites</h2>
     <p>Stargaze saves your chosen location and preferences on your Mac. To display terrain, maps and satellite positions, it can request tiles from AWS and OpenFreeMap and orbital data from CelesTrak. Those providers receive your IP address. Map and terrain requests can reveal the area you’re viewing. Launching with <code>--offline</code> disables network requests.</p>
     <h2>Questions and complaints</h2>

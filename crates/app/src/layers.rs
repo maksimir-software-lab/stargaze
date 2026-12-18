@@ -60,7 +60,7 @@ impl Layer {
         match self {
             Self::Stars => "Stars",
             Self::Galaxies => "Galaxies",
-            Self::Nebulae => "Nebulae",
+            Self::Nebulae => "Nebulae & clusters",
             Self::Planets => "Sun, Moon & planets",
             Self::Satellites => "Satellites",
             Self::SatelliteTrails => "Satellite trails",

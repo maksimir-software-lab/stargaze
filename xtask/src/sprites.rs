@@ -1,5 +1,7 @@
-//! Photographs of notable deep-sky objects (CC BY 4.0, see `xtask/sprites.toml`),
+//! Deep-sky photographs and Gaia cluster renderings (see `SPRITE_CREDITS`),
 //! cleaned onto transparent backgrounds and packed into one texture array.
+
+mod clusters;
 
 use std::{fmt::Write, fs, path::Path};
 
@@ -13,20 +15,11 @@ use stargaze_astro::{
     frames::equatorial_from_right_ascension_declination,
 };
 
-use stargaze_assets::{
-    archive::encode_archive,
-    transcode::{to_linear, to_srgb},
-};
+use stargaze_assets::transcode::{encode_bc7_srgb_layers, to_linear, to_srgb};
 
-use crate::{
-    deep_sky::DeepSkyObject,
-    download,
-    jxl::{Distance, encode_color},
-    workspace_root, write_compressed, write_output,
-};
+use crate::{deep_sky::DeepSkyObject, download, workspace_root, write_compressed, write_output};
 
 const SPRITE_SIZE_PX: u32 = 512;
-const JXL_DISTANCE: Distance = Distance(1.0);
 /// Images are cleaned at this size before the final resize.
 const WORK_SIZE_PX: u32 = 1_024;
 /// Linear luminance below which a pixel is survey padding rather than photographed sky.
@@ -77,6 +70,10 @@ struct SpriteEntry {
     catalog_designation: String,
     diffuse_magnitude: Option<f32>,
     download_url: String,
+    #[serde(default)]
+    mirror_horizontal: bool,
+    center_ra_deg: Option<f64>,
+    center_dec_deg: Option<f64>,
     ra_deg: f64,
     dec_deg: f64,
     fov_width_arcmin: f64,
@@ -87,36 +84,52 @@ struct SpriteEntry {
     page_url: String,
 }
 
+impl SpriteEntry {
+    fn center(&self) -> DVec3 {
+        equatorial_from_right_ascension_declination(
+            self.center_ra_deg.unwrap_or(self.ra_deg).to_radians(),
+            self.center_dec_deg.unwrap_or(self.dec_deg).to_radians(),
+        )
+    }
+}
+
 /// Builds the sprite atlas and links sprites to their deep-sky objects.
 pub fn build(output_directory: &Path, objects: &mut [DeepSkyObject]) -> Result<()> {
     let manifest_path = workspace_root().join("xtask/sprites.toml");
-    let manifest: Manifest = match fs::read_to_string(&manifest_path) {
-        Ok(text) => toml::from_str(&text).context("parsing xtask/sprites.toml")?,
-        Err(_) => Manifest { sprite: Vec::new() },
-    };
+    let mut manifest: Manifest = toml::from_str(&fs::read_to_string(&manifest_path)?)
+        .context("parsing xtask/sprites.toml")?;
+    manifest.sprite.extend(clusters::entries(objects)?);
     let linked: Vec<(&SpriteEntry, usize)> = manifest
         .sprite
         .iter()
-        .filter_map(|entry| {
-            if let Some(index) = find_object(entry, objects) {
-                Some((entry, index))
-            } else {
-                eprintln!("no catalog object for sprite {}", entry.object);
-                None
-            }
-        })
-        .collect();
-    let images: Vec<(RgbaImage, f32)> = linked
-        .par_iter()
-        .map(|(entry, object_index)| {
-            let record = objects
-                .get(*object_index)
-                .map(|object| object.record)
-                .context("linked object")?;
-
-            prepare_image(entry, &record)
+        .map(|entry| {
+            let index = find_object(entry, objects)
+                .with_context(|| format!("no catalog object for sprite {}", entry.object))?;
+            Ok((entry, index))
         })
         .collect::<Result<_>>()?;
+    let mut images = Vec::with_capacity(linked.len());
+    for chunk in linked.chunks(4) {
+        images.extend(
+            chunk
+                .par_iter()
+                .map(|(entry, object_index)| {
+                    let record = objects
+                        .get(*object_index)
+                        .map(|object| object.record)
+                        .context("linked object")?;
+
+                    let image = prepare_image(entry, &record)?;
+                    anyhow::ensure!(
+                        image.1.is_finite() && image.1 > 0.0,
+                        "empty image for {}",
+                        entry.object
+                    );
+                    Ok(image)
+                })
+                .collect::<Result<Vec<_>>>()?,
+        );
+    }
     let preview_directory = workspace_root().join("target/sprite-previews");
 
     fs::create_dir_all(&preview_directory)?;
@@ -138,12 +151,7 @@ pub fn build(output_directory: &Path, objects: &mut [DeepSkyObject]) -> Result<(
             object.record.sprite_half_size_rad = half_size_rad(entry);
 
             SpriteRecord {
-                direction_j2000: equatorial_from_right_ascension_declination(
-                    entry.ra_deg.to_radians(),
-                    entry.dec_deg.to_radians(),
-                )
-                .as_vec3()
-                .to_array(),
+                direction_j2000: entry.center().as_vec3().to_array(),
                 magnitude: entry.diffuse_magnitude.unwrap_or(object.record.magnitude),
                 half_width_rad: (entry.fov_width_arcmin / ARCMIN_PER_DEGREE / 2.0).to_radians()
                     as f32,
@@ -162,16 +170,7 @@ pub fn build(output_directory: &Path, objects: &mut [DeepSkyObject]) -> Result<(
     } else {
         images.into_iter().map(|(image, _)| image).collect()
     };
-    let entries = layers
-        .par_iter()
-        .enumerate()
-        .map(|(layer, image)| {
-            Ok((
-                format!("sprite/{layer:03}"),
-                encode_color(image, JXL_DISTANCE)?,
-            ))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let texture = encode_bc7_srgb_layers(&layers)?;
 
     eprintln!("packed {} sprites", records.len());
     write_output(
@@ -182,9 +181,9 @@ pub fn build(output_directory: &Path, objects: &mut [DeepSkyObject]) -> Result<(
         &output_directory.join("sprites.bin.zst"),
         &encode_records(&records),
     )?;
-    write_output(
-        &workspace_root().join("assets/textures/sprites.sgza"),
-        &encode_archive(&entries),
+    write_compressed(
+        &workspace_root().join("assets/textures/sprites.sgzt.zst"),
+        &texture,
     )
 }
 
@@ -195,10 +194,7 @@ fn half_size_rad(entry: &SpriteEntry) -> f32 {
 
 /// Lets objects inside a photograph fade out with it instead of drawing on top of it.
 fn link_covered_objects(entry: &SpriteEntry, layer: u32, objects: &mut [DeepSkyObject]) {
-    let center = equatorial_from_right_ascension_declination(
-        entry.ra_deg.to_radians(),
-        entry.dec_deg.to_radians(),
-    );
+    let center = entry.center();
     let cover_radius_rad =
         (entry.fov_width_arcmin.min(entry.fov_height_arcmin) / ARCMIN_PER_DEGREE / 2.0
             * COVER_FRACTION)
@@ -231,10 +227,7 @@ fn sprite_credits(linked: &[(&SpriteEntry, usize)]) -> String {
 }
 
 fn find_object(entry: &SpriteEntry, objects: &[DeepSkyObject]) -> Option<usize> {
-    let center = equatorial_from_right_ascension_declination(
-        entry.ra_deg.to_radians(),
-        entry.dec_deg.to_radians(),
-    );
+    let center = entry.center();
     let wanted = [entry.catalog_designation.as_str(), entry.object.as_str()];
     let by_name = objects.iter().position(|object| {
         object
@@ -498,9 +491,16 @@ fn without_stars(planes: &[Plane; 3]) -> [Plane; 3] {
 /// background: survey padding and its stepped edges fade out, the sky glow is subtracted
 /// locally, foreground stars are removed, and only the object's own light remains.
 fn prepare_image(entry: &SpriteEntry, record: &DeepSkyRecord) -> Result<(RgbaImage, f32)> {
-    let source = image::load_from_memory(&download(&entry.download_url)?)
+    if record.kind() == DeepSkyKind::GlobularCluster {
+        return clusters::render(entry);
+    }
+
+    let mut source = image::load_from_memory(&download(&entry.download_url)?)
         .with_context(|| format!("decoding the image for {}", entry.object))?
         .to_rgba8();
+    if entry.mirror_horizontal {
+        image::imageops::flip_horizontal_in_place(&mut source);
+    }
     let linear = image::imageops::resize(
         &to_linear(&source),
         WORK_SIZE_PX,
@@ -643,6 +643,8 @@ struct ObjectShape {
     maybe_axes_arcmin: Option<(f64, f64)>,
     /// Direction of the major axis in the image, counter-clockwise from up.
     major_axis_angle_rad: f64,
+    center_right_arcmin: f64,
+    center_up_arcmin: f64,
     fov_width_arcmin: f64,
     fov_height_arcmin: f64,
 }
@@ -652,7 +654,18 @@ impl ObjectShape {
         let major_arcmin = f64::from(record.major_axis_rad).to_degrees() * ARCMIN_PER_DEGREE;
         let minor_arcmin = f64::from(record.minor_axis_rad).to_degrees() * ARCMIN_PER_DEGREE;
 
+        let center = entry.center();
+        let direction = DVec3::from_array(record.direction_j2000.map(f64::from));
+        let east = DVec3::Z.cross(center).normalize();
+        let north = center.cross(east);
+        let (sine, cosine) = entry.north_angle_deg.to_radians().sin_cos();
+        let tangent = direction / direction.dot(center);
+        let right = -sine * north - cosine * east;
+        let up = cosine * north - sine * east;
+
         Self {
+            center_right_arcmin: tangent.dot(right).to_degrees() * ARCMIN_PER_DEGREE,
+            center_up_arcmin: tangent.dot(up).to_degrees() * ARCMIN_PER_DEGREE,
             maybe_axes_arcmin: (major_arcmin > 0.0 && record.kind() == DeepSkyKind::Galaxy).then(
                 || {
                     (
@@ -673,10 +686,12 @@ impl ObjectShape {
         let Some((semi_major_arcmin, semi_minor_arcmin)) = self.maybe_axes_arcmin else {
             return 1.0;
         };
-        let right_arcmin =
-            ((f64::from(x) + 0.5) / f64::from(WORK_SIZE_PX) - 0.5) * self.fov_width_arcmin;
-        let up_arcmin =
-            (0.5 - (f64::from(y) + 0.5) / f64::from(WORK_SIZE_PX)) * self.fov_height_arcmin;
+        let right_arcmin = ((f64::from(x) + 0.5) / f64::from(WORK_SIZE_PX) - 0.5)
+            * self.fov_width_arcmin
+            - self.center_right_arcmin;
+        let up_arcmin = (0.5 - (f64::from(y) + 0.5) / f64::from(WORK_SIZE_PX))
+            * self.fov_height_arcmin
+            - self.center_up_arcmin;
         let (sine, cosine) = self.major_axis_angle_rad.sin_cos();
         let along_major = up_arcmin * cosine - right_arcmin * sine;
         let along_minor = up_arcmin * sine + right_arcmin * cosine;

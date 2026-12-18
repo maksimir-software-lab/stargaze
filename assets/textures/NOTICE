@@ -16,8 +16,15 @@ earth.sgzt, night_lights.zlib
   Observatory Black Marble 2016 (public domain). Changes: rasterization, distance field,
   resampling.
 
-sprites.sgzt
-  Deep-sky photographs; individual credits and licenses are listed in SPRITE_CREDITS.
+sprites.sgzt.zst
+  Deep-sky photographs and globular cluster renderings. Individual credits and licenses
+  are listed in SPRITE_CREDITS. Photographs are background-subtracted, masked, resampled
+  and compressed. Survey cutouts use the Legacy Surveys Sky Viewer, including unWISE
+  infrared observations (https://www.legacysurvey.org/acknowledgment/).
+  Globular clusters use positions, fluxes and colors from ESA/Gaia/DPAC DR3 with a
+  modeled unresolved core. See the Gaia acknowledgment in assets/catalogs/NOTICE.
+  https://creativecommons.org/licenses/by/4.0/
+  https://creativecommons.org/licenses/by-sa/4.0/
 
 The derived files are distributed under the most restrictive applicable license,
 CC BY-SA, where required by their sources.

@@ -38,3 +38,4 @@ stargaze-astro.workspace = true
 stargaze-render.workspace = true
 tiny-skia.workspace = true
 ureq.workspace = true
+zstd.workspace = true

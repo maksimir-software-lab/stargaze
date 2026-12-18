@@ -8,6 +8,7 @@ pub mod moon;
 pub mod rotation;
 pub mod satellites;
 pub mod solar_system;
+pub mod star_zones;
 pub mod time;
 pub mod twilight;
 

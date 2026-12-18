@@ -2,8 +2,8 @@
 //!
 //! A catalog file is a 16 byte header (magic, format version, record count,
 //! record size) followed by tightly packed little-endian records that can be
-//! uploaded to the GPU as-is. Records are sorted by ascending magnitude so a
-//! magnitude cut-off maps to a prefix of the buffer.
+//! uploaded to the GPU as-is. Magnitude ordering applies within each sky zone for faint stars
+//! and across the full buffer for the other magnitude-sorted catalogs.
 
 use std::{collections::HashMap, fmt::Write};
 
@@ -11,7 +11,7 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 
 pub const FORMAT_VERSION: u32 = 1;
-const HEADER_SIZE_IN_BYTES: usize = 16;
+pub const HEADER_SIZE_IN_BYTES: usize = 16;
 
 #[derive(Debug, Error)]
 pub enum CatalogError {
@@ -130,27 +130,22 @@ impl CatalogRecord for StarRecord {
     }
 }
 
-/// Star metadata needed only on the CPU: 8 bytes.
+/// Distance for each star. Sparse Hipparcos identifiers are stored separately.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct StarDetails {
-    /// Zero when the star has no Hipparcos number.
-    pub hipparcos_id: u32,
     /// `log10(distance in pc) * 10000 + 1`, zero when unknown.
     pub log_distance: u16,
-    pub reserved: u16,
 }
 
 impl StarDetails {
-    pub fn new(hipparcos_id: u32, maybe_distance_pc: Option<f64>) -> Self {
+    pub fn new(maybe_distance_pc: Option<f64>) -> Self {
         Self {
-            hipparcos_id,
             log_distance: maybe_distance_pc.map_or(0, |distance_pc| {
                 (distance_pc.max(1.0).log10() * LOG_DISTANCE_SCALE + 1.0)
                     .round()
                     .min(f64::from(u16::MAX)) as u16
             }),
-            reserved: 0,
         }
     }
 
@@ -177,16 +172,26 @@ pub enum DeepSkyKind {
     ReflectionNebula = 3,
     SupernovaRemnant = 4,
     OpenCluster = 5,
+    GlobularCluster = 6,
+    StarAssociation = 7,
+    DoubleStar = 8,
+    Asterism = 9,
+    DarkNebula = 10,
 }
 
 impl DeepSkyKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 11] = [
         Self::Galaxy,
         Self::EmissionNebula,
         Self::PlanetaryNebula,
         Self::ReflectionNebula,
         Self::SupernovaRemnant,
         Self::OpenCluster,
+        Self::GlobularCluster,
+        Self::StarAssociation,
+        Self::DoubleStar,
+        Self::Asterism,
+        Self::DarkNebula,
     ];
 
     pub fn from_raw(raw: u32) -> Self {
@@ -204,11 +209,22 @@ impl DeepSkyKind {
             Self::ReflectionNebula => "Reflection nebula",
             Self::SupernovaRemnant => "Supernova remnant",
             Self::OpenCluster => "Open cluster",
+            Self::GlobularCluster => "Globular cluster",
+            Self::StarAssociation => "Stellar association",
+            Self::DoubleStar => "Double star",
+            Self::Asterism => "Asterism",
+            Self::DarkNebula => "Dark nebula",
         }
     }
 
-    pub fn is_nebula(self) -> bool {
-        !matches!(self, Self::Galaxy | Self::OpenCluster)
+    pub fn has_diffuse_emission(self) -> bool {
+        matches!(
+            self,
+            Self::EmissionNebula
+                | Self::ReflectionNebula
+                | Self::PlanetaryNebula
+                | Self::SupernovaRemnant
+        )
     }
 }
 
@@ -296,6 +312,17 @@ pub fn record_bytes<T: CatalogRecord>(bytes: &[u8]) -> Result<&[u8], CatalogErro
     let (header, records) = bytes
         .split_at_checked(HEADER_SIZE_IN_BYTES)
         .ok_or(CatalogError::Truncated)?;
+    let count = record_count::<T>(header)?;
+    records
+        .get(..count * size_of::<T>())
+        .ok_or(CatalogError::Truncated)
+}
+
+pub fn record_count<T: CatalogRecord>(header: &[u8]) -> Result<usize, CatalogError> {
+    if header.len() < HEADER_SIZE_IN_BYTES {
+        return Err(CatalogError::Truncated);
+    }
+
     let [magic, version, count, record_size] = [0, 4, 8, 12].map(|offset| {
         u32::from_le_bytes(
             header[offset..offset + 4]
@@ -323,9 +350,7 @@ pub fn record_bytes<T: CatalogRecord>(bytes: &[u8]) -> Result<&[u8], CatalogErro
         });
     }
 
-    records
-        .get(..count as usize * size_of::<T>())
-        .ok_or(CatalogError::Truncated)
+    Ok(count as usize)
 }
 
 pub fn decode_records<T: CatalogRecord>(bytes: &[u8]) -> Result<Vec<T>, CatalogError> {
@@ -432,7 +457,7 @@ mod tests {
                 .sqrt();
 
         assert!(error_rad < 1e-8);
-        assert!((StarDetails::new(1, Some(8.6)).distance_pc().expect("known") - 8.6).abs() < 0.01);
+        assert!((StarDetails::new(Some(8.6)).distance_pc().expect("known") - 8.6).abs() < 0.01);
     }
 
     #[test]

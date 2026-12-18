@@ -26,7 +26,7 @@ pub struct Description {
     pub title: String,
     pub subtitle: String,
     pub rows: Vec<(&'static str, String)>,
-    /// Who took the photograph drawn for this object, when there is one.
+    /// Credit for the image drawn for this object, when there is one.
     pub maybe_image_credit: Option<&'static str>,
 }
 
@@ -187,14 +187,14 @@ fn describe_star(index: u32, catalogs: &Catalogs) -> Option<Description> {
 }
 
 fn describe_deep_sky(index: u32, catalogs: &Catalogs) -> Option<Description> {
-    let galaxy = catalogs.deep_sky.get(index as usize)?;
-    let magnitude_text = if galaxy.is_magnitude_known() {
-        format_magnitude(f64::from(galaxy.magnitude))
+    let object = catalogs.deep_sky.get(index as usize)?;
+    let magnitude_text = if object.is_magnitude_known() {
+        format_magnitude(f64::from(object.magnitude))
     } else {
         "—".to_owned()
     };
     let title = catalogs.deep_sky_title(index);
-    let subtitle = std::iter::once(galaxy.kind().label().to_owned())
+    let subtitle = std::iter::once(object.kind().label().to_owned())
         .chain(
             catalogs
                 .deep_sky_names
@@ -213,16 +213,20 @@ fn describe_deep_sky(index: u32, catalogs: &Catalogs) -> Option<Description> {
             ("Magnitude", magnitude_text),
             (
                 "Size",
-                format!(
-                    "{} × {}",
-                    format_angle(f64::from(galaxy.major_axis_rad)),
-                    format_angle(f64::from(galaxy.minor_axis_rad))
-                ),
+                if object.major_axis_rad > 0.0 {
+                    format!(
+                        "{} × {}",
+                        format_angle(f64::from(object.major_axis_rad)),
+                        format_angle(f64::from(object.minor_axis_rad))
+                    )
+                } else {
+                    "—".to_owned()
+                },
             ),
         ]
         .into_iter()
         .collect(),
-        maybe_image_credit: crate::image_credits::sprite_credit(galaxy.sprite_layer),
+        maybe_image_credit: crate::image_credits::sprite_credit(object.sprite_layer),
     })
 }
 

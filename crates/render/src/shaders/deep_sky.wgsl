@@ -24,6 +24,9 @@ const KIND_EMISSION: u32 = 1u;
 const KIND_PLANETARY: u32 = 2u;
 const KIND_REFLECTION: u32 = 3u;
 const KIND_OPEN_CLUSTER: u32 = 5u;
+const KIND_GLOBULAR: u32 = 6u;
+const KIND_ASSOCIATION: u32 = 7u;
+const GLOBULAR_CORE_RADIUS: f32 = 0.13;
 const DIFFUSE_ROLLOFF_START_PX: f32 = 3.0;
 const DIFFUSE_ROLLOFF_END_PX: f32 = 12.0;
 const DIFFUSE_PEAK_LIMIT: f32 = 0.012;
@@ -58,6 +61,7 @@ fn kind_color(kind: u32) -> vec3<f32> {
         case 1u: { return vec3<f32>(1.0, 0.62, 0.68); }
         case 2u: { return vec3<f32>(0.6, 0.92, 0.88); }
         case 3u: { return vec3<f32>(0.66, 0.76, 1.0); }
+        case KIND_GLOBULAR: { return vec3<f32>(1.0, 0.93, 0.80); }
         default: { return vec3<f32>(0.95, 0.72, 0.78); }
     }
 }
@@ -78,6 +82,7 @@ fn profile_integral(kind: u32, bulge_scale: f32) -> f32 {
     switch kind {
         case 0u: { return PI * bulge_scale * bulge_scale + GALAXY_DISC_INTEGRAL; }
         case 2u: { return PLANETARY_PROFILE_INTEGRAL; }
+        case KIND_GLOBULAR: { return 2.0 * PI * GLOBULAR_CORE_RADIUS * GLOBULAR_CORE_RADIUS; }
         default: { return NEBULA_PROFILE_INTEGRAL; }
     }
 }
@@ -100,7 +105,7 @@ fn sprite_weight(half_size_px: f32) -> f32 {
 @vertex
 fn vertex_main(input: DeepSkyInput) -> DeepSkyOutput {
     var output: DeepSkyOutput;
-    if input.kind == KIND_OPEN_CLUSTER {
+    if input.kind == KIND_OPEN_CLUSTER || input.kind >= KIND_ASSOCIATION {
         output.position = CULLED;
         return output;
     }
@@ -171,6 +176,12 @@ fn fragment_main(input: DeepSkyOutput) -> @location(0) vec4<f32> {
         let disc = galaxy_disc(radius);
 
         return vec4<f32>((GALAXY_CORE_COLOR * bulge + GALAXY_DISC_COLOR * disc) * input.peak_intensity, 0.0);
+    }
+
+    if input.kind == KIND_GLOBULAR {
+        let scaled = radius / GLOBULAR_CORE_RADIUS;
+        let profile = pow(1.0 + scaled * scaled, -1.5) * (1.0 - smoothstep(0.7, 1.2, radius));
+        return vec4<f32>(input.color * input.peak_intensity * profile, 0.0);
     }
 
     return vec4<f32>(input.color * input.peak_intensity * nebula_profile(radius, input.kind), 0.0);

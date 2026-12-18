@@ -1,4 +1,4 @@
-//! Galaxies and nebulae from `OpenNGC` (CC BY-SA 4.0), linked to curated sprites.
+//! Deep-sky objects from `OpenNGC` (CC BY-SA 4.0), linked to curated sprites.
 
 use std::path::Path;
 
@@ -51,6 +51,8 @@ struct OpenNgcRow {
     messier: Option<u32>,
     #[serde(rename = "Common names")]
     common_names: String,
+    #[serde(rename = "Identifiers")]
+    identifiers: String,
 }
 
 pub struct DeepSkyObject {
@@ -103,6 +105,9 @@ fn parse_objects(csv_bytes: &[u8]) -> Result<Vec<DeepSkyObject>> {
 fn kind_from_type(object_type: &str) -> Option<DeepSkyKind> {
     match object_type {
         "G" => Some(DeepSkyKind::Galaxy),
+        "OCl" => Some(DeepSkyKind::OpenCluster),
+        "GCl" => Some(DeepSkyKind::GlobularCluster),
+        "*Ass" => Some(DeepSkyKind::StarAssociation),
         "HII" | "EmN" | "Neb" | "Cl+N" => Some(DeepSkyKind::EmissionNebula),
         "PN" => Some(DeepSkyKind::PlanetaryNebula),
         "RfN" => Some(DeepSkyKind::ReflectionNebula),
@@ -112,21 +117,47 @@ fn kind_from_type(object_type: &str) -> Option<DeepSkyKind> {
 }
 
 fn object_from_row(row: &OpenNgcRow) -> Option<DeepSkyObject> {
-    let kind = if row.object_type == "OCl" && row.messier.is_some() {
-        DeepSkyKind::OpenCluster
-    } else {
-        kind_from_type(&row.object_type)?
+    let kind = match row.name.as_str() {
+        "M040" => DeepSkyKind::DoubleStar,
+        "NGC6994" | "Cl399" => DeepSkyKind::Asterism,
+        "C099" => DeepSkyKind::DarkNebula,
+        _ => kind_from_type(&row.object_type)?,
     };
-    let major_axis_arcmin = row.major_axis_arcmin.unwrap_or(DEFAULT_AXIS_ARCMIN);
-    let minor_axis_arcmin = row.minor_axis_arcmin.unwrap_or(major_axis_arcmin);
+    let (major_axis_arcmin, minor_axis_arcmin) = match row.name.as_str() {
+        "C099" => (420.0, 300.0),
+        "M040" => (0.88, 0.88),
+        "NGC6994" => (2.8, 2.8),
+        _ => {
+            let default_axis = if kind.has_diffuse_emission() || kind == DeepSkyKind::Galaxy {
+                DEFAULT_AXIS_ARCMIN
+            } else {
+                0.0
+            };
+            let major = row.major_axis_arcmin.unwrap_or(default_axis);
+            (major, row.minor_axis_arcmin.unwrap_or(major))
+        }
+    };
     let measured_magnitude = row.visual_magnitude.or_else(|| {
         row.blue_magnitude
             .map(|blue_magnitude| blue_magnitude - TYPICAL_GALAXY_COLOR_INDEX)
     });
     let magnitude = match measured_magnitude {
         Some(magnitude) => magnitude,
-        None if kind.is_nebula() && major_axis_arcmin >= MIN_UNMEASURED_NEBULA_AXIS_ARCMIN => {
+        None if kind.has_diffuse_emission()
+            && major_axis_arcmin >= MIN_UNMEASURED_NEBULA_AXIS_ARCMIN =>
+        {
             estimated_magnitude(major_axis_arcmin, minor_axis_arcmin)
+        }
+        // Unmeasured fields remain searchable without contributing invented light.
+        None if matches!(
+            kind,
+            DeepSkyKind::OpenCluster
+                | DeepSkyKind::StarAssociation
+                | DeepSkyKind::DarkNebula
+                | DeepSkyKind::GlobularCluster
+        ) =>
+        {
+            f32::MAX
         }
         None => return None,
     };
@@ -134,13 +165,42 @@ fn object_from_row(row: &OpenNgcRow) -> Option<DeepSkyObject> {
     let declination_rad = sexagesimal(&row.declination)?.to_radians();
     let direction =
         equatorial_from_right_ascension_declination(right_ascension_rad, declination_rad);
-    let designations = [
-        Some(catalog_designation(&row.name)),
-        row.messier.map(|number| format!("M{number}")),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
+    let mut designations = vec![catalog_designation(&row.name)];
+    // OpenNGC notes NGC 5866 as the proposed identification of M102.
+    let messier = row
+        .messier
+        .or_else(|| (row.name == "NGC5866").then_some(102));
+    if let Some(number) = messier {
+        let designation = format!("M{number}");
+        if !designations.contains(&designation) {
+            designations.push(designation);
+        }
+    }
+    for identifier in row.identifiers.split(',') {
+        if let Some(number) = identifier
+            .trim()
+            .strip_prefix("C ")
+            .and_then(|id| id.parse::<u32>().ok())
+        {
+            designations.push(format!("C{number}"));
+        }
+    }
+    let common_names = match row.name.as_str() {
+        "IC0434" => "Horsehead Nebula region,Horsehead Nebula,Barnard 33,B33,Orion B",
+        "NGC2024" => "Flame Nebula",
+        "NGC5457" => "Pinwheel Galaxy",
+        "NGC0253" => "Sculptor Galaxy,Silver Coin,Silver Dollar Galaxy",
+        _ => &row.common_names,
+    };
+    let mut names = common_names
+        .split(',')
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    let common_name = names.next().map(str::to_owned);
+    designations.extend(names.map(str::to_owned));
+    if row.name == "NGC6205" {
+        designations.push("Hercules Cluster".to_owned());
+    }
 
     Some(DeepSkyObject {
         record: DeepSkyRecord {
@@ -159,13 +219,7 @@ fn object_from_row(row: &OpenNgcRow) -> Option<DeepSkyObject> {
             },
         },
         names: ObjectNames {
-            common_name: row
-                .common_names
-                .split(',')
-                .next()
-                .map(str::trim)
-                .filter(|name| !name.is_empty())
-                .map(str::to_owned),
+            common_name,
             designations,
         },
     })
@@ -197,8 +251,15 @@ fn sexagesimal(text: &str) -> Option<f64> {
     Some(if is_negative { -magnitude } else { magnitude })
 }
 
-/// Turns `NGC0224` into `NGC 224`, leaving other identifiers untouched.
+/// Normalize zero-padded `OpenNGC` designations for display and lookup.
 pub fn catalog_designation(name: &str) -> String {
+    if let Some((prefix, number)) = name.split_at_checked(1)
+        && matches!(prefix, "M" | "C")
+        && let Ok(number) = number.parse::<u32>()
+    {
+        return format!("{prefix}{number}");
+    }
+
     ["NGC", "IC", "Mel"]
         .iter()
         .find_map(|prefix| {

@@ -355,32 +355,38 @@ impl SkyView {
         };
 
         view.resolve_pending_target(cx);
-        view.load_textures(&texture_loader::SKY_SLOTS, cx);
+        for slot in texture_loader::SKY_SLOTS {
+            view.load_texture(slot, cx);
+        }
 
         view
     }
 
-    fn load_textures(&self, slots: &'static [TextureSlot], cx: &mut Context<Self>) {
+    fn load_texture(&self, slot: TextureSlot, cx: &mut Context<Self>) {
         if self.renderer.is_err() {
             return;
         }
 
-        let loading = cx.background_spawn(async move { texture_loader::load_all(slots) });
+        let loading = cx.background_spawn(async move {
+            let texture = texture_loader::load(slot);
+            texture_loader::release_scratch_memory();
+            texture
+        });
 
         cx.spawn(async move |this, cx| {
-            let textures = loading.await;
-
-            this.update(cx, |view, cx| {
-                if let Ok(renderer) = &view.renderer {
-                    for (slot, texture) in &textures {
-                        if let Err(error) = renderer.borrow_mut().set_texture(*slot, texture) {
-                            log::error!("could not upload the {} texture: {error}", slot.label());
-                        }
-                    }
+            let texture = match loading.await {
+                Ok(texture) => texture,
+                Err(error) => {
+                    log::error!("could not load the {} texture: {error:#}", slot.label());
+                    return;
                 }
-
-                drop(textures);
-                texture_loader::release_scratch_memory();
+            };
+            this.update(cx, |view, cx| {
+                if let Ok(renderer) = &view.renderer
+                    && let Err(error) = renderer.borrow_mut().set_texture(slot, &texture)
+                {
+                    log::error!("could not upload the {} texture: {error}", slot.label());
+                }
 
                 cx.notify();
             })
@@ -393,7 +399,7 @@ impl SkyView {
         if !self.is_earth_texture_requested {
             self.is_earth_texture_requested = true;
             crate::places::warm_up();
-            self.load_textures(&[TextureSlot::Earth], cx);
+            self.load_texture(TextureSlot::Earth, cx);
         }
     }
 

@@ -1,9 +1,9 @@
-//! Credit lines for the deep-sky photographs, which their CC BY licenses require to be
+//! Credit lines for the deep-sky images, which their licenses require to be
 //! shown with the images. Lines follow sprite layer order.
 
 const SPRITE_CREDITS: &str = include_str!("../../../assets/textures/SPRITE_CREDITS");
 
-/// The credit and license of the photograph in `sprite_layer`, such as
+/// The credit and license of the image in `sprite_layer`, such as
 /// `ESO/G. Beccari (CC BY 4.0)`.
 pub fn sprite_credit(sprite_layer: u32) -> Option<&'static str> {
     let line = SPRITE_CREDITS

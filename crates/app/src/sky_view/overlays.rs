@@ -199,9 +199,14 @@ impl SkyView {
         let years = scene.orientation.epoch.years_since_j2000_tt();
         let star_labels = self
             .catalogs
-            .stars
+            .named_stars
             .iter()
-            .zip(0_u32..)
+            .filter_map(|&index| {
+                self.catalogs
+                    .stars
+                    .get(index as usize)
+                    .map(|star| (star, index))
+            })
             .take_while(|(star, _)| {
                 is_star_labels_visible && f64::from(star.magnitude()) <= star_label_limit
             })
@@ -216,8 +221,7 @@ impl SkyView {
                 )
             })
             .take(MAX_STAR_LABELS);
-        let deep_sky_labels = self.catalogs.sprites.iter().filter_map(|sprite| {
-            let index = sprite.deep_sky_index;
+        let deep_sky_labels = self.catalogs.deep_sky_labels.iter().filter_map(|&index| {
             let record = self.catalogs.deep_sky.get(index as usize)?;
             let layer = if record.kind() == stargaze_astro::catalog::DeepSkyKind::Galaxy {
                 Layer::Galaxies

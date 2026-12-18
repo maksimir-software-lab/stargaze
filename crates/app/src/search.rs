@@ -9,7 +9,7 @@ use crate::{catalogs::Catalogs, scene::SkyObject};
 
 const STAR_RANK_OFFSET: u32 = 1_000;
 const SATELLITE_RANK: u32 = 500_000;
-const GALAXY_RANK_OFFSET: u32 = 600_000;
+const DEEP_SKY_RANK_OFFSET: u32 = 600_000;
 
 struct Entry {
     key: String,
@@ -56,7 +56,13 @@ impl SearchIndex {
                 .map(move |name| Entry {
                     key: normalize(name),
                     object: SkyObject::Star(index),
-                    rank: STAR_RANK_OFFSET + index,
+                    rank: STAR_RANK_OFFSET
+                        + catalogs
+                            .stars
+                            .get(index as usize)
+                            .map_or(u32::from(u16::MAX), |star| {
+                                u32::from(star.magnitude_millimag.abs_diff(i16::MIN))
+                            }),
                 })
         });
         let deep_sky_entries = catalogs.deep_sky_names.iter().flat_map(|(index, names)| {
@@ -67,7 +73,7 @@ impl SearchIndex {
                 .map(move |name| Entry {
                     key: normalize(name),
                     object: SkyObject::DeepSky(index),
-                    rank: GALAXY_RANK_OFFSET + index,
+                    rank: DEEP_SKY_RANK_OFFSET + index,
                 })
         });
 
@@ -85,7 +91,7 @@ impl SearchIndex {
         catalogs: &Catalogs,
         satellites: &[Satellite],
     ) -> Option<SkyObject> {
-        let normalized_query = normalize(query);
+        let normalized_query = normalize_query(query);
 
         if normalized_query.is_empty() {
             return None;
@@ -116,14 +122,31 @@ impl SearchIndex {
     }
 }
 
+fn normalize_query(query: &str) -> String {
+    let normalized = normalize(query);
+    for (prefix, short) in [
+        ("messier", "m"),
+        ("caldwell", "c"),
+        ("m", "m"),
+        ("c", "c"),
+        ("ngc", "ngc"),
+        ("ic", "ic"),
+    ] {
+        if let Some(number) = normalized
+            .strip_prefix(prefix)
+            .and_then(|digits| digits.parse::<u32>().ok())
+        {
+            return format!("{short}{number}");
+        }
+    }
+
+    normalized
+}
+
 fn find_hipparcos(normalized_query: &str, catalogs: &Catalogs) -> Option<SkyObject> {
     let hipparcos_id: u32 = normalized_query.strip_prefix("hip")?.parse().ok()?;
 
-    catalogs
-        .star_details
-        .iter()
-        .position(|details| details.hipparcos_id == hipparcos_id)
-        .map(|index| SkyObject::Star(index as u32))
+    catalogs.hipparcos_index(hipparcos_id).map(SkyObject::Star)
 }
 
 fn match_quality(key: &str, query: &str) -> Option<MatchQuality> {
@@ -154,6 +177,69 @@ fn normalize(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use stargaze_astro::catalog::DeepSkyKind;
+
+    #[test]
+    fn messier_and_caldwell_numbers_resolve_to_distinct_exact_entries() {
+        let catalogs = Catalogs::load().expect("embedded catalogs");
+        let index = SearchIndex::new(&catalogs);
+
+        for (prefix, count) in [("M", 110), ("C", 109)] {
+            let mut found = std::collections::HashSet::new();
+            for number in 1..=count {
+                let query = format!("{prefix}{number}");
+                let Some(SkyObject::DeepSky(id)) = index.find(&query, &catalogs, &[]) else {
+                    panic!("missing {query}");
+                };
+                assert!(found.insert(id), "duplicate {query}");
+                let object = &catalogs.deep_sky[id as usize];
+                if object.kind().has_diffuse_emission()
+                    || matches!(
+                        object.kind(),
+                        DeepSkyKind::Galaxy | DeepSkyKind::GlobularCluster
+                    )
+                {
+                    let image = catalogs
+                        .sprites
+                        .get(object.sprite_layer as usize)
+                        .unwrap_or_else(|| panic!("missing image for {query}"));
+                    assert!(image.mean_luminance > 0.0, "empty image for {query}");
+                    assert!(
+                        crate::image_credits::sprite_credit(image.layer).is_some(),
+                        "uncredited {query}"
+                    );
+                }
+                assert!(
+                    catalogs
+                        .deep_sky_names
+                        .get(id)
+                        .is_some_and(|names| names.designations.contains(&query)),
+                    "wrong match for {query}"
+                );
+            }
+        }
+
+        for (name, designation) in [
+            ("Messier 013", "NGC 6205"),
+            ("Hercules Cluster", "M13"),
+            ("Caldwell 14", "Double Cluster"),
+            ("C041", "Hyades"),
+            ("C80", "Omega Centauri"),
+            ("M102", "NGC5866"),
+            ("M44", "Praesepe Cluster"),
+            ("Horsehead Nebula", "IC 434"),
+            ("Barnard 33", "IC 434"),
+            ("Flame Nebula", "NGC 2024"),
+            ("Pinwheel Galaxy", "M101"),
+            ("Sculptor Galaxy", "NGC 253"),
+        ] {
+            assert_eq!(
+                index.find(name, &catalogs, &[]),
+                index.find(designation, &catalogs, &[]),
+                "{name}"
+            );
+        }
+    }
 
     #[test]
     fn pleiades_search_points_to_the_photographed_cluster() {

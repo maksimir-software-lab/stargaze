@@ -4,7 +4,6 @@
 use std::{ffi::c_void, fs, path::PathBuf};
 
 use anyhow::{Context, Result};
-use rayon::prelude::*;
 use stargaze_assets::{
     archive::Archive,
     transcode::{transcode_color_layers, transcode_two_channel_map},
@@ -12,18 +11,17 @@ use stargaze_assets::{
 use stargaze_render::TextureSlot;
 
 const TEXTURE_ARCHIVE: &[u8] = include_bytes!("../../../assets/textures/textures.sgza");
-const SPRITE_ARCHIVE: &[u8] = include_bytes!("../../../assets/textures/sprites.sgza");
+const SPRITES: &[u8] = include_bytes!("../../../assets/textures/sprites.sgzt.zst");
 const CACHE_FORMAT_VERSION: u64 = 1;
 const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0100_0000_01b3;
 
 /// Textures needed for the first frames; the Earth map waits for the globe.
-pub const SKY_SLOTS: [TextureSlot; 5] = [
+pub const SKY_SLOTS: [TextureSlot; 4] = [
     TextureSlot::MilkyWay,
     TextureSlot::Moon,
     TextureSlot::Planets,
     TextureSlot::SaturnRing,
-    TextureSlot::Sprites,
 ];
 
 fn fnv1a(sources: &[&[u8]]) -> u64 {
@@ -42,7 +40,7 @@ fn sources(slot: TextureSlot) -> Result<Vec<&'static [u8]>> {
         TextureSlot::Planets => (TEXTURE_ARCHIVE, "planet/"),
         TextureSlot::SaturnRing => (TEXTURE_ARCHIVE, "saturn_ring"),
         TextureSlot::Earth => (TEXTURE_ARCHIVE, "earth"),
-        TextureSlot::Sprites => (SPRITE_ARCHIVE, "sprite/"),
+        TextureSlot::Sprites => anyhow::bail!("sprites are precompressed for the GPU"),
         TextureSlot::Map => anyhow::bail!("the street map is built from downloaded tiles"),
         TextureSlot::Horizon => anyhow::bail!("the skyline is traced from downloaded terrain"),
     };
@@ -72,6 +70,10 @@ fn transcode(slot: TextureSlot, sources: &[&[u8]]) -> Result<Vec<u8>> {
     };
 
     Ok(texture)
+}
+
+pub fn load_sprites() -> Result<Vec<u8>> {
+    Ok(zstd::stream::decode_all(SPRITES)?)
 }
 
 /// A GPU-ready texture for a slot, from the disk cache or freshly transcoded.
@@ -113,18 +115,4 @@ pub fn release_scratch_memory() {
     unsafe {
         malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
     }
-}
-
-/// Loads several slots in parallel, keeping those that succeed.
-pub fn load_all(slots: &[TextureSlot]) -> Vec<(TextureSlot, Vec<u8>)> {
-    slots
-        .par_iter()
-        .filter_map(|&slot| match load(slot) {
-            Ok(texture) => Some((slot, texture)),
-            Err(error) => {
-                log::error!("could not load the {} texture: {error:#}", slot.label());
-                None
-            }
-        })
-        .collect()
 }

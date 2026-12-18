@@ -48,7 +48,7 @@ enum Task {
     SolarSystem,
     /// Write the `GeoNames` places used to name and label locations.
     Places,
-    /// Rebuild only the galaxies, nebulae and their photographs.
+    /// Rebuild only deep-sky objects and their photographs.
     DeepSky,
     /// Rebuild only the star catalog: HYG merged with Gaia DR3.
     Stars {
@@ -140,10 +140,20 @@ fn download(url: &str) -> Result<Vec<u8>> {
 
     let mut bytes = Vec::new();
 
-    ureq::get(url)
-        .header("User-Agent", "Mozilla/5.0 (stargaze-xtask)")
-        .call()
-        .with_context(|| format!("requesting {url}"))?
+    let mut retries = 0;
+    let response = loop {
+        match ureq::get(url)
+            .header("User-Agent", "Mozilla/5.0 (stargaze-xtask)")
+            .call()
+        {
+            Err(ureq::Error::StatusCode(429 | 503)) if retries < 3 => {
+                retries += 1;
+                std::thread::sleep(std::time::Duration::from_secs(5 * retries));
+            }
+            result => break result.with_context(|| format!("requesting {url}"))?,
+        }
+    };
+    response
         .into_body()
         .into_reader()
         .read_to_end(&mut bytes)

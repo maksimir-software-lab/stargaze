@@ -47,6 +47,7 @@ fn load_group(group: &str, is_offline: bool) -> Result<Vec<Satellite>> {
 
     let json = match maybe_cached {
         Some(cached) if is_fresh || is_offline => cached,
+        None if is_offline => return Ok(Vec::new()),
         maybe_stale => match download(group) {
             Ok(downloaded) => {
                 if let Err(error) = write_cache(&cache_path, &downloaded) {
@@ -104,4 +105,16 @@ fn write_cache(path: &PathBuf, contents: &str) -> Result<()> {
     fs::write(path, contents)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn offline_without_cached_satellites_returns_an_empty_group() {
+        let group = format!("offline-test-{}", std::process::id());
+        assert!(!cache_path(&group).unwrap().exists());
+        assert!(load_group(&group, true).unwrap().is_empty());
+    }
 }

@@ -33,7 +33,7 @@ const BLOOM_STRENGTH: f32 = 0.045;
 const REFERENCE_FIELD_OF_VIEW_DEG: f64 = 90.0;
 const MAGNITUDES_PER_ZOOM_DECADE: f64 = 3.4;
 const MIN_LIMITING_MAGNITUDE: f64 = 3.5;
-const MAX_LIMITING_MAGNITUDE: f64 = 12.5;
+const MAX_LIMITING_MAGNITUDE: f64 = 13.25;
 const TWILIGHT_MAGNITUDE_PENALTY: f64 = 3.5;
 const DAYLIGHT_MAGNITUDE_PENALTY: f64 = 5.0;
 const DEEP_SKY_MAGNITUDE_ALLOWANCE: f64 = 3.0;
@@ -277,8 +277,10 @@ impl Scene {
         let star_magnitude_limit = limiting_magnitude as f32 + CATALOG_DRAW_MARGIN_MAGNITUDES;
         let star_zones = &input.catalogs.star_zones;
         let star_count = if visibility.is_visible(Layer::Stars) {
-            count_brighter_than(&input.catalogs.stars, star_magnitude_limit)
-                .min(star_zones.bright_count() as usize)
+            count_brighter_than(
+                &input.catalogs.stars[..star_zones.bright_count() as usize],
+                star_magnitude_limit,
+            )
         } else {
             0
         };

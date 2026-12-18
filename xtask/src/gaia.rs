@@ -1,6 +1,5 @@
-//! Gaia DR3 stars to the catalog's limiting magnitude, from the CDS `VizieR` mirror of the
-//! Gaia archive (I/355/gaiadr3, indexed by magnitude, so bands download in seconds), converted to the Johnson V magnitudes and B-V colors the renderer uses and moved
-//! from Gaia's J2016.0 epoch to J2000.0.
+//! Gaia DR3 from the ESA archive, with support for the original `VizieR` cache.
+//! Convert G and BP-RP to Johnson V and B-V and move positions from J2016.0 to J2000.0.
 
 use std::{fs, io::Read, thread, time::Duration};
 
@@ -9,16 +8,23 @@ use serde::Deserialize;
 
 use crate::workspace_root;
 
-const TAP_SYNC_URL: &str = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync";
-const MAX_ROWS_PER_QUERY: &str = "2000000";
+const TAP_SYNC_URL: &str = "https://gea.esac.esa.int/tap-server/tap/sync";
+const MAX_ROWS_PER_QUERY: usize = 2_000_000;
 /// Magnitude bands queried one at a time, each well below the service's row limit.
-const G_MAGNITUDE_BANDS: [(f32, f32); 6] = [
+const G_MAGNITUDE_BANDS: [(f32, f32); 13] = [
     (-5.0, 9.5),
     (9.5, 10.3),
     (10.3, 10.9),
     (10.9, 11.35),
     (11.35, 11.7),
     (11.7, 12.0),
+    (12.0, 12.25),
+    (12.25, 12.5),
+    (12.5, 12.7),
+    (12.7, 12.9),
+    (12.9, 13.05),
+    (13.05, 13.15),
+    (13.15, 13.25),
 ];
 const MAX_ATTEMPTS: u32 = 3;
 const RETRY_DELAY: Duration = Duration::from_secs(20);
@@ -39,21 +45,21 @@ const BISECTION_STEPS: u32 = 40;
 
 #[derive(Deserialize)]
 struct GaiaRow {
-    #[serde(rename = "RA_ICRS")]
+    #[serde(alias = "RA_ICRS")]
     ra: f64,
-    #[serde(rename = "DE_ICRS")]
+    #[serde(alias = "DE_ICRS")]
     dec: f64,
-    #[serde(rename = "pmRA")]
+    #[serde(alias = "pmRA")]
     pmra: Option<f64>,
-    #[serde(rename = "pmDE")]
+    #[serde(alias = "pmDE")]
     pmdec: Option<f64>,
-    #[serde(rename = "Plx")]
+    #[serde(alias = "Plx")]
     parallax: Option<f64>,
-    #[serde(rename = "e_Plx")]
+    #[serde(alias = "e_Plx")]
     parallax_error: Option<f64>,
-    #[serde(rename = "Gmag")]
+    #[serde(alias = "Gmag")]
     phot_g_mean_mag: f64,
-    #[serde(rename = "BP-RP")]
+    #[serde(alias = "BP-RP")]
     bp_rp: Option<f64>,
 }
 
@@ -117,7 +123,7 @@ fn convert(row: &GaiaRow) -> GaiaStar {
 }
 
 /// Runs one synchronous ADQL query and returns its CSV result.
-fn run_query(query: &str) -> Result<Vec<u8>> {
+pub fn run_query(query: &str) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
 
     ureq::Agent::config_builder()
@@ -130,10 +136,10 @@ fn run_query(query: &str) -> Result<Vec<u8>> {
             ("REQUEST", "doQuery"),
             ("LANG", "ADQL"),
             ("FORMAT", "csv"),
-            ("MAXREC", MAX_ROWS_PER_QUERY),
+            ("MAXREC", &MAX_ROWS_PER_QUERY.to_string()),
             ("QUERY", query),
         ])
-        .context("querying VizieR")?
+        .context("querying the Gaia archive")?
         .into_body()
         .into_reader()
         .read_to_end(&mut bytes)?;
@@ -141,59 +147,62 @@ fn run_query(query: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn band_csv(minimum: f32, maximum: f32) -> Result<Vec<u8>> {
-    let cache_path = workspace_root()
-        .join("target/xtask-cache")
-        .join(format!("gaia-dr3-g{minimum}-{maximum}.csv"));
-
-    if let Ok(cached) = fs::read(&cache_path) {
-        return Ok(cached);
+fn read_band(minimum: f32, maximum: f32, mut add: impl FnMut(GaiaStar)) -> Result<()> {
+    let directory = workspace_root().join("target/xtask-cache");
+    let filename = format!("gaia-dr3-g{minimum}-{maximum}.csv");
+    let cache_path = directory.join(format!("esa-{filename}"));
+    let cached = fs::read(&cache_path).or_else(|_| fs::read(directory.join(filename)));
+    let downloaded = cached.is_err();
+    let csv = if let Ok(bytes) = cached {
+        bytes
+    } else {
+        let query = format!(
+            "SELECT ra, dec, pmra, pmdec, parallax, parallax_error, phot_g_mean_mag, bp_rp \
+             FROM gaiadr3.gaia_source WHERE phot_g_mean_mag >= {minimum} AND phot_g_mean_mag < {maximum}"
+        );
+        (1..=MAX_ATTEMPTS)
+            .find_map(|attempt| {
+                eprintln!(
+                    "downloading Gaia DR3 stars with G {minimum}..{maximum} (attempt {attempt})"
+                );
+                run_query(&query)
+                    .map_err(|error| {
+                        eprintln!("Gaia query failed: {error:#}");
+                        if attempt < MAX_ATTEMPTS {
+                            thread::sleep(RETRY_DELAY);
+                        }
+                    })
+                    .ok()
+            })
+            .context("Gaia archive kept failing")?
+    };
+    let mut count = 0;
+    for row in csv::Reader::from_reader(csv.as_slice()).deserialize::<GaiaRow>() {
+        add(convert(&row?));
+        count += 1;
+    }
+    ensure!(
+        count > 0 && count < MAX_ROWS_PER_QUERY,
+        "empty or truncated Gaia band ({count} rows)"
+    );
+    if downloaded {
+        fs::create_dir_all(directory)?;
+        fs::write(cache_path, csv)?;
     }
 
-    let query = format!(
-        "SELECT RA_ICRS, DE_ICRS, pmRA, pmDE, Plx, e_Plx, Gmag, \"BP-RP\" \
-         FROM \"I/355/gaiadr3\" WHERE Gmag >= {minimum} AND Gmag < {maximum}"
-    );
-    let result = (1..=MAX_ATTEMPTS)
-        .find_map(|attempt| {
-            eprintln!("downloading Gaia DR3 stars with G {minimum}..{maximum} (attempt {attempt})");
-
-            run_query(&query)
-                .map_err(|error| {
-                    eprintln!("VizieR query failed: {error:#}");
-                    thread::sleep(RETRY_DELAY);
-                })
-                .ok()
-        })
-        .context("VizieR kept failing")?;
-
-    fs::create_dir_all(cache_path.parent().context("cache directory")?)?;
-    fs::write(&cache_path, &result)?;
-
-    Ok(result)
+    Ok(())
 }
 
-/// All Gaia DR3 stars brighter than G magnitude 12, converted.
-pub fn stars() -> Result<Vec<GaiaStar>> {
-    let stars: Vec<GaiaStar> = G_MAGNITUDE_BANDS
-        .iter()
-        .map(|(minimum, maximum)| {
-            let csv = band_csv(*minimum, *maximum)?;
-            let rows = csv::Reader::from_reader(csv.as_slice())
-                .deserialize::<GaiaRow>()
-                .collect::<Result<Vec<_>, _>>()
-                .with_context(|| format!("parsing Gaia band {minimum}..{maximum}"))?;
+pub fn visit_stars(limit: f32, mut add: impl FnMut(GaiaStar)) -> Result<()> {
+    for (minimum, maximum) in G_MAGNITUDE_BANDS {
+        if minimum >= limit {
+            break;
+        }
+        read_band(minimum, maximum, &mut add)
+            .with_context(|| format!("parsing Gaia band {minimum}..{maximum}"))?;
+    }
 
-            Ok(rows.iter().map(convert).collect::<Vec<_>>())
-        })
-        .collect::<Result<Vec<_>>>()?
-        .into_iter()
-        .flatten()
-        .collect();
-
-    ensure!(!stars.is_empty(), "no Gaia stars downloaded");
-
-    Ok(stars)
+    Ok(())
 }
 
 #[cfg(test)]

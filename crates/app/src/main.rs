@@ -20,7 +20,6 @@ mod scene;
 mod search;
 mod settings;
 mod sky_view;
-mod star_zones;
 mod terrain;
 mod texture_loader;
 mod ui;
@@ -34,7 +33,7 @@ use gpui::{
     WindowBackgroundAppearance, WindowBounds, WindowOptions, point, px, size,
 };
 use stargaze_astro::Epoch;
-use stargaze_render::{SkyRenderer, StaticAssets};
+use stargaze_render::{SkyRenderer, StaticAssets, TextureSlot};
 
 use crate::{
     catalogs::Catalogs,
@@ -141,9 +140,7 @@ fn main() -> Result<()> {
             };
             let catalogs = catalogs.clone();
             let window_handle = cx.open_window(window_options, move |window, cx| {
-                let zoned_star_records = catalogs.star_zones.zone_ordered_records(&catalogs.stars);
-                let renderer =
-                    create_renderer(window, &catalogs.renderer_assets(&zoned_star_records));
+                let renderer = create_renderer(window, &catalogs.renderer_assets());
 
                 cx.new(|cx| SkyView::new(renderer, catalogs, options, window, cx))
             });
@@ -187,9 +184,17 @@ fn create_renderer(
         (f32::from(viewport_size.height) * scale_factor).round() as u32,
     ];
     // SAFETY: the native view is stored next to the renderer and dropped after it.
-    let renderer = unsafe { SkyRenderer::new(display_handle, window_handle, size_px, assets) }
+    let mut renderer = unsafe { SkyRenderer::new(display_handle, window_handle, size_px, assets) }
         .map_err(|error| {
             SharedString::from(format!("Could not start the GPU renderer: {error}"))
+        })?;
+
+    let sprites = texture_loader::load_sprites()
+        .map_err(|error| SharedString::from(format!("Could not load deep-sky images: {error}")))?;
+    renderer
+        .set_texture(TextureSlot::Sprites, &sprites)
+        .map_err(|error| {
+            SharedString::from(format!("Could not upload deep-sky images: {error}"))
         })?;
 
     Ok((native_view, renderer))

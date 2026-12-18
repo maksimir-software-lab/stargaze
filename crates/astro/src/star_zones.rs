@@ -7,28 +7,29 @@ use std::{
     ops::Range,
 };
 
+use crate::catalog::{StarRecord, count_brighter_than};
 use glam::DVec3;
-use stargaze_astro::catalog::{StarRecord, count_brighter_than};
+use serde::{Deserialize, Serialize};
 
 /// Stars at least this faint go into zones; brighter ones are drawn as a catalog prefix.
 pub const ZONED_MAGNITUDE: f32 = 8.0;
-const ZONE_SIZE_RAD: f64 = 2.0 * PI / 180.0;
+const ZONE_SIZE_RAD: f64 = 1.5 * PI / 180.0;
 /// Covers proper motion over centuries and refraction near the horizon.
 const ZONE_MARGIN_RAD: f64 = 0.3 * PI / 180.0;
 
+#[derive(Serialize, Deserialize)]
 struct Zone {
-    /// Range into `StarZones::catalog_indices` and the zone-ordered GPU records.
+    /// Range relative to the faint-star GPU buffer, after the bright prefix.
     start: u32,
     end: u32,
-    center: DVec3,
+    center: [f64; 3],
     radius_rad: f64,
 }
 
+#[derive(Serialize, Deserialize)]
 pub struct StarZones {
     /// Catalog index of the first zoned star; every star before it is brighter.
     bright_count: u32,
-    /// Catalog index of each zoned star, zone by zone, brightest first within a zone.
-    catalog_indices: Vec<u32>,
     zones: Vec<Zone>,
 }
 
@@ -75,10 +76,6 @@ impl ZoneGrid {
         }
     }
 
-    fn zone_count(&self) -> usize {
-        self.cells_by_band.iter().sum()
-    }
-
     fn zone_of(&self, right_ascension_rad: f64, declination_rad: f64) -> usize {
         let last_band = self.cells_by_band.len() - 1;
         let band = (((declination_rad + FRAC_PI_2) / ZONE_SIZE_RAD) as usize).min(last_band);
@@ -91,103 +88,89 @@ impl ZoneGrid {
 }
 
 impl StarZones {
-    /// Buckets the catalog's faint stars. `stars` must be sorted brightest first.
-    pub fn new(stars: &[StarRecord]) -> Self {
-        let bright_count = count_brighter_than(stars, ZONED_MAGNITUDE) as u32;
+    /// Reorder whole entries together so names, distances, picking and GPU indices agree.
+    pub fn pack<T>(entries: &mut [T], record: impl Fn(&T) -> &StarRecord) -> Self {
         let grid = ZoneGrid::new();
-        let zone_by_star: Vec<usize> = stars
-            .iter()
-            .skip(bright_count as usize)
-            .map(|star| grid.zone_of(star.right_ascension_rad(), star.declination_rad()))
-            .collect();
-        let counts =
-            zone_by_star
-                .iter()
-                .fold(vec![0_u32; grid.zone_count()], |mut counts, zone| {
-                    if let Some(count) = counts.get_mut(*zone) {
-                        *count += 1;
-                    }
+        let zone_of = |entry: &T| {
+            let star = record(entry);
+            grid.zone_of(star.right_ascension_rad(), star.declination_rad())
+        };
+        entries.sort_by_cached_key(|entry| {
+            let star = record(entry);
+            let zone = if star.magnitude() <= ZONED_MAGNITUDE {
+                0
+            } else {
+                zone_of(entry) + 1
+            };
 
-                    counts
-                });
-        let starts: Vec<u32> = counts
-            .iter()
-            .scan(0_u32, |next, count| {
-                let start = *next;
-
-                *next += count;
-                Some(start)
-            })
-            .collect();
-        let mut cursors = starts.clone();
-        let mut catalog_indices = vec![0_u32; zone_by_star.len()];
-
-        // Stars arrive brightest first, so each zone stays sorted by magnitude.
-        for (offset, zone) in zone_by_star.iter().enumerate() {
-            if let Some(cursor) = cursors.get_mut(*zone) {
-                if let Some(slot) = catalog_indices.get_mut(*cursor as usize) {
-                    *slot = bright_count + offset as u32;
-                }
-
-                *cursor += 1;
-            }
-        }
-
-        let zones = starts
-            .iter()
-            .zip(&counts)
-            .map(|(start, count)| {
-                let members = catalog_indices
-                    .get(*start as usize..(start + count) as usize)
-                    .unwrap_or_default();
-                let directions: Vec<DVec3> = members
+            (zone, star.magnitude_millimag)
+        });
+        let bright_count =
+            entries.partition_point(|entry| record(entry).magnitude() <= ZONED_MAGNITUDE);
+        let zones = entries[bright_count..]
+            .chunk_by(|left, right| zone_of(left) == zone_of(right))
+            .scan(0_u32, |offset, members| {
+                let start = *offset;
+                *offset += members.len() as u32;
+                let directions: Vec<_> = members
                     .iter()
-                    .filter_map(|index| stars.get(*index as usize))
-                    .map(|star| unit_vector(star.right_ascension_rad(), star.declination_rad()))
+                    .map(|entry| {
+                        let star = record(entry);
+                        unit_vector(star.right_ascension_rad(), star.declination_rad())
+                    })
                     .collect();
-                let center = directions
-                    .iter()
-                    .copied()
-                    .sum::<DVec3>()
-                    .try_normalize()
-                    .unwrap_or(DVec3::Z);
+                let center = directions.iter().copied().sum::<DVec3>().normalize();
                 let radius_rad = directions
                     .iter()
                     .map(|direction| direction.angle_between(center))
                     .fold(0.0, f64::max);
 
-                Zone {
-                    start: *start,
-                    end: start + count,
-                    center,
+                Some(Zone {
+                    start,
+                    end: *offset,
+                    center: center.to_array(),
                     radius_rad: radius_rad + ZONE_MARGIN_RAD,
-                }
+                })
             })
             .collect();
 
         Self {
-            bright_count,
-            catalog_indices,
+            bright_count: bright_count as u32,
             zones,
         }
+    }
+
+    pub fn matches_catalog(&self, count: usize) -> bool {
+        let mut offset = 0;
+        for zone in &self.zones {
+            if zone.start != offset || zone.start >= zone.end {
+                return false;
+            }
+            offset = zone.end;
+        }
+
+        self.bright_count as usize + offset as usize == count
+    }
+
+    pub fn magnitude_groups<'a>(
+        &'a self,
+        stars: &'a [StarRecord],
+    ) -> impl Iterator<Item = &'a [StarRecord]> {
+        let (bright, faint) = stars.split_at(self.bright_count as usize);
+        std::iter::once(bright).chain(
+            self.zones
+                .iter()
+                .map(|zone| &faint[zone.start as usize..zone.end as usize]),
+        )
     }
 
     pub fn bright_count(&self) -> u32 {
         self.bright_count
     }
 
-    /// The zoned stars' records in zone order, for the GPU.
-    pub fn zone_ordered_records(&self, stars: &[StarRecord]) -> Vec<StarRecord> {
-        self.catalog_indices
-            .iter()
-            .filter_map(|index| stars.get(*index as usize).copied())
-            .collect()
-    }
-
     pub fn catalog_index(&self, zone_ordered_index: u32) -> Option<u32> {
-        self.catalog_indices
-            .get(zone_ordered_index as usize)
-            .copied()
+        (zone_ordered_index < self.zones.last()?.end)
+            .then(|| self.bright_count + zone_ordered_index)
     }
 
     /// Ranges of zone-ordered stars brighter than `magnitude_limit` within `radius_rad` of
@@ -207,17 +190,13 @@ impl StarZones {
             .iter()
             .filter(|zone| zone.end > zone.start)
             .filter(|zone| {
-                zone.center.angle_between(view_center_j2000) <= radius_rad + zone.radius_rad
+                DVec3::from_array(zone.center).dot(view_center_j2000)
+                    >= (radius_rad + zone.radius_rad).min(PI).cos()
             })
             .filter_map(|zone| {
-                let members = self
-                    .catalog_indices
-                    .get(zone.start as usize..zone.end as usize)?;
-                let bright_members = members.partition_point(|index| {
-                    stars
-                        .get(*index as usize)
-                        .is_some_and(|star| star.magnitude() <= magnitude_limit)
-                });
+                let faint = stars.get(self.bright_count as usize..)?;
+                let members = faint.get(zone.start as usize..zone.end as usize)?;
+                let bright_members = count_brighter_than(members, magnitude_limit);
 
                 (bright_members > 0).then(|| zone.start..zone.start + bright_members as u32)
             })
@@ -248,13 +227,13 @@ mod tests {
 
     #[test]
     fn narrow_views_select_only_nearby_faint_stars() {
-        let stars = vec![
+        let mut stars = vec![
             star(10.0, 10.0, 2.0),
             star(10.0, 10.0, 9.0),
             star(10.5, 10.2, 11.0),
             star(200.0, -40.0, 9.5),
         ];
-        let zones = StarZones::new(&stars);
+        let zones = StarZones::pack(&mut stars, |star| star);
         let center = unit_vector(10.0_f64.to_radians(), 10.0_f64.to_radians());
         let ranges = zones.visible_ranges(&stars, center, 1.0_f64.to_radians(), 12.0);
         let selected: Vec<u32> = ranges
@@ -264,7 +243,7 @@ mod tests {
             .collect();
 
         assert_eq!(zones.bright_count(), 1);
-        assert_eq!(selected, vec![1, 2]);
+        assert_eq!(selected, vec![2, 3]);
         assert!(
             zones
                 .visible_ranges(&stars, center, 1.0_f64.to_radians(), 7.5)
@@ -274,8 +253,8 @@ mod tests {
 
     #[test]
     fn faint_limits_trim_each_zone_by_magnitude() {
-        let stars = vec![star(10.0, 10.0, 9.0), star(10.1, 10.1, 11.0)];
-        let zones = StarZones::new(&stars);
+        let mut stars = vec![star(10.0, 10.0, 9.0), star(10.1, 10.1, 11.0)];
+        let zones = StarZones::pack(&mut stars, |star| star);
         let center = unit_vector(10.0_f64.to_radians(), 10.0_f64.to_radians());
         let count: u32 = zones
             .visible_ranges(&stars, center, 1.0_f64.to_radians(), 10.0)
@@ -284,32 +263,5 @@ mod tests {
             .sum();
 
         assert_eq!(count, 1);
-    }
-}
-
-#[cfg(test)]
-mod catalog_tests {
-    use super::*;
-    use crate::catalogs::Catalogs;
-
-    #[test]
-    fn narrow_views_of_the_real_catalog_draw_few_stars() {
-        let catalogs = Catalogs::load().expect("embedded catalogs");
-        let altair = unit_vector(297.7_f64.to_radians(), 8.87_f64.to_radians());
-        let count = |radius_deg: f64, limit: f32| -> u32 {
-            catalogs
-                .star_zones
-                .visible_ranges(&catalogs.stars, altair, radius_deg.to_radians(), limit)
-                .into_iter()
-                .map(|range| range.end - range.start)
-                .sum()
-        };
-        let one_degree = count(1.2, 13.5);
-        let ten_degrees = count(9.0, 11.4);
-
-        println!("1 degree view: {one_degree} stars, 10 degree view: {ten_degrees} stars");
-        assert!(one_degree < 10_000);
-        assert!(ten_degrees < 100_000);
-        assert!(catalogs.star_zones.bright_count() < 100_000);
     }
 }

@@ -18,8 +18,8 @@ Looking for satellite tracking? That lives in its sibling app, [Groundstation](h
 
 ## Features
 
-- **2.3 million stars**: HYG for the bright and named stars, ESA Gaia DR3 down to magnitude 12, revealed as you zoom
-- **Deep sky up close**: galaxies and nebulae from OpenNGC, with real photographs of 45 of them placed exactly where they are
+- **6.85 million stars** from HYG and ESA Gaia DR3, down to magnitude 13.25. The full catalog works offline.
+- **11,780 deep-sky objects** from OpenNGC, with 119 photographs and 47 globular cluster views rendered from Gaia star positions.
 - **Your sky, your horizon**: a skyline traced from elevation data around your location, and your height above the ground (rooftops, towers, summits)
 - **Honest skies**: twilight, atmosphere, refraction and per-direction light pollution that washes out the Milky Way where your city glows
 - **Sun, Moon and planets**, with the Moon's phase and the planets' moons
@@ -30,7 +30,7 @@ Looking for satellite tracking? That lives in its sibling app, [Groundstation](h
 
 ## Install
 
-Download the latest DMG from the [releases](https://github.com/maksimir-software-lab/stargaze/releases), open it and drag Stargaze to Applications.
+Download the latest DMG from [Stargaze](https://stargaze.maksimir.dev), open it and drag Stargaze to Applications.
 
 Requires macOS 13 or later on Apple silicon.
 

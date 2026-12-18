@@ -1,9 +1,10 @@
 use std::{collections::HashMap, path::Path};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use flate2::read::GzDecoder;
 use serde::Deserialize;
 use stargaze_astro::catalog::{NameTable, ObjectNames, StarDetails, StarRecord, encode_records};
+use stargaze_astro::star_zones::StarZones;
 
 use crate::{
     download,
@@ -11,7 +12,7 @@ use crate::{
     write_compressed,
 };
 
-pub const DEFAULT_LIMITING_MAGNITUDE: f32 = 12.0;
+pub const DEFAULT_LIMITING_MAGNITUDE: f32 = 13.25;
 const HYG_URL: &str =
     "https://codeberg.org/astronexus/hyg/media/branch/main/data/hyg/CURRENT/hyg_v44.csv.gz";
 const UNKNOWN_DISTANCE_PC: f64 = 100_000.0;
@@ -84,10 +85,15 @@ struct HygRow {
 struct Star {
     record: StarRecord,
     details: StarDetails,
-    names: ObjectNames,
+    hipparcos_id: Option<u32>,
+    names: Option<Box<ObjectNames>>,
 }
 
 pub fn build(output_directory: &Path, limiting_magnitude: f32) -> Result<()> {
+    ensure!(
+        limiting_magnitude.is_finite() && limiting_magnitude <= DEFAULT_LIMITING_MAGNITUDE,
+        "star limit exceeds Gaia coverage"
+    );
     let compressed = download(HYG_URL)?;
     let mut reader = csv::Reader::from_reader(GzDecoder::new(compressed.as_slice()));
     let mut stars = reader
@@ -112,31 +118,40 @@ pub fn build(output_directory: &Path, limiting_magnitude: f32) -> Result<()> {
         })
         .collect();
     let duplicates = DuplicateIndex::new(&hyg_positions);
-    let gaia_stars: Vec<Star> = gaia::stars()?
-        .into_iter()
-        .filter(|star| {
-            star.visual_magnitude >= GAIA_MIN_VISUAL_MAGNITUDE
-                && star.visual_magnitude <= limiting_magnitude
-                && !duplicates.contains(star)
-        })
-        .map(star_from_gaia)
-        .collect();
-
+    let hyg_count = stars.len();
+    gaia::visit_stars(limiting_magnitude, |star| {
+        if star.visual_magnitude >= GAIA_MIN_VISUAL_MAGNITUDE
+            && star.visual_magnitude <= limiting_magnitude
+            && !duplicates.contains(&star)
+        {
+            stars.push(star_from_gaia(star));
+        }
+    })?;
     eprintln!(
-        "{} HYG stars and {} Gaia DR3 stars",
-        stars.len(),
-        gaia_stars.len()
+        "{hyg_count} HYG stars and {} Gaia DR3 stars",
+        stars.len() - hyg_count
     );
-    stars.extend(gaia_stars);
-    stars.sort_by(|left, right| left.record.magnitude().total_cmp(&right.record.magnitude()));
+    let zones = StarZones::pack(&mut stars, |star| &star.record);
+    write_compressed(
+        &output_directory.join("star_zones.bin.zst"),
+        &postcard::to_stdvec(&zones)?,
+    )?;
 
     let records: Vec<StarRecord> = stars.iter().map(|star| star.record).collect();
     let details: Vec<StarDetails> = stars.iter().map(|star| star.details).collect();
+    let hipparcos: Vec<_> = stars
+        .iter()
+        .zip(0_u32..)
+        .filter_map(|(star, index)| star.hipparcos_id.map(|id| (index, id)))
+        .collect();
+    write_compressed(
+        &output_directory.join("hipparcos.bin.zst"),
+        &postcard::to_stdvec(&hipparcos)?,
+    )?;
     let names: Vec<(u32, ObjectNames)> = stars
         .into_iter()
         .zip(0_u32..)
-        .filter(|(star, _)| star.names.common_name.is_some() || !star.names.designations.is_empty())
-        .map(|(star, index)| (index, star.names))
+        .filter_map(|(star, index)| star.names.map(|names| (index, *names)))
         .collect();
 
     write_compressed(
@@ -220,17 +235,15 @@ fn star_from_gaia(star: GaiaStar) -> Star {
             star.visual_magnitude,
             star.color_index,
         ),
-        details: StarDetails::new(0, star.maybe_distance_pc),
-        names: ObjectNames {
-            common_name: None,
-            designations: Vec::new(),
-        },
+        details: StarDetails::new(star.maybe_distance_pc),
+        hipparcos_id: None,
+        names: None,
     }
 }
 
 fn star_from_row(row: HygRow) -> Star {
     let maybe_distance_pc = (row.dist > 0.0 && row.dist < UNKNOWN_DISTANCE_PC).then_some(row.dist);
-    let designations = [
+    let designations: Vec<_> = [
         bayer_designation(&row.bayer, &row.con),
         row.flam.map(|number| format!("{number} {}", row.con)),
     ]
@@ -246,11 +259,14 @@ fn star_from_row(row: HygRow) -> Star {
             row.mag,
             row.ci.unwrap_or(DEFAULT_COLOR_INDEX),
         ),
-        details: StarDetails::new(row.hip.unwrap_or(0), maybe_distance_pc),
-        names: ObjectNames {
-            common_name: Some(row.proper).filter(|name| !name.is_empty()),
-            designations,
-        },
+        details: StarDetails::new(maybe_distance_pc),
+        hipparcos_id: row.hip,
+        names: (!row.proper.is_empty() || !designations.is_empty()).then(|| {
+            Box::new(ObjectNames {
+                common_name: Some(row.proper).filter(|name| !name.is_empty()),
+                designations,
+            })
+        }),
     }
 }
 
